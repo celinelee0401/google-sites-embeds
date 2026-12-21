@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>查詞紀錄｜老師頁</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="gate" class="sheet narrow" hidden>
+  <h1>查詞紀錄</h1>
+  <p class="lead">請輸入老師密碼。</p>
+  <form id="gateForm">
+    <label class="field">老師密碼<input id="code" type="password" autocomplete="off"></label>
+    <p class="error" id="gateError" role="alert"></p>
+    <button class="primary" type="submit">查看紀錄</button>
+  </form>
+</main>
+<main id="board" class="sheet wide" hidden>
+  <header class="bar"><h1>查詞紀錄</h1><button id="out" type="button" class="quiet">登出</button></header>
+  <div class="controls">
+    <div class="seg" id="cls" role="group" aria-label="班級"></div>
+    <div class="seg" id="range" role="group" aria-label="時間"></div>
+    <div class="seg" id="view" role="group" aria-label="排列方式"></div>
+    <button id="csv" type="button" class="quiet">下載表格</button>
+  </div>
+  <p class="note" id="state" aria-live="polite"></p>
+  <div class="scroll" id="table"></div>
+</main>
+<script src="config.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>

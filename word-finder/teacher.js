@@ -1,0 +1,131 @@
+const $ = (id) => document.getElementById(id);
+const KEY = 'word-finder-teacher-code';
+const RANGES = [['最近 50 分', '50'], ['今天', 'day'], ['最近 7 天', 'week']];
+const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time']];
+let code = null;
+let cls = CONFIG.classes[0];
+let range = 'day';
+let view = 'seat';
+let rows = [];
+let ticket = 0;
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function since() {
+  const d = new Date();
+  if (range === '50') return new Date(d - 50 * 60000);
+  d.setHours(0, 0, 0, 0);
+  if (range === 'week') d.setDate(d.getDate() - 6);
+  return d;
+}
+const hhmm = (t) => new Date(t).toLocaleString('zh-TW', range === 'week'
+  ? { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }
+  : { hour: '2-digit', minute: '2-digit', hour12: false });
+const kind = (r) => (r.found ? '' : (r.result || '').includes('擋下') ? '擋下' : '查不到');
+
+function buttons(id, items, get, set) {
+  $(id).replaceChildren(...items.map(([label, value]) => {
+    const b = el('button', '', label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(get() === value));
+    b.onclick = () => { set(value); drawControls(); };
+    return b;
+  }));
+}
+function drawControls() {
+  buttons('cls', CONFIG.classes.map((c) => [c, c]), () => cls, (v) => { cls = v; load(true); });
+  buttons('range', RANGES, () => range, (v) => { range = v; load(true); });
+  buttons('view', VIEWS, () => view, (v) => { view = v; draw(); });
+}
+function word(r, n) {
+  const s = el('span', 'w');
+  s.append(el('span', r.found ? '' : 'bad', r.query));
+  const extra = [n > 1 ? `×${n}` : '', kind(r)].filter(Boolean).join(' ');
+  if (extra) s.append(' ', el('small', '', extra));
+  return s;
+}
+function table(head, body) {
+  const t = el('table'), h = el('tr');
+  head.forEach((x) => h.append(el('th', '', x)));
+  const thead = el('thead'), tbody = el('tbody');
+  thead.append(h);
+  body.forEach((cells) => {
+    const tr = el('tr');
+    cells.forEach((c) => {
+      const td = el('td', typeof c === 'object' ? '' : 'num');
+      if (Array.isArray(c)) td.append(...c); else td.append(c);
+      tr.append(td);
+    });
+    tbody.append(tr);
+  });
+  t.append(thead, tbody);
+  return t;
+}
+function group(list, key) {
+  const m = new Map();
+  list.forEach((r) => { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return m;
+}
+function draw() {
+  if (!rows.length) { $('table').replaceChildren(el('p', '', '這段時間還沒有查詢紀錄。')); return; }
+  let t;
+  if (view === 'seat') {
+    t = table(['座號', '次數', '查了什麼'], [...group(rows, (r) => r.seat)].sort((a, b) => a[0] - b[0])
+      .map(([seat, list]) => [String(seat), String(list.length),
+        [...group([...list].reverse(), (r) => r.query)].map(([, same]) => word(same[0], same.length))]));
+  } else if (view === 'word') {
+    t = table(['單字或片語', '人數', '次數', '座號'], [...group(rows, (r) => r.query)]
+      .map(([, list]) => ({ list, seats: [...new Set(list.map((r) => r.seat))].sort((a, b) => a - b) }))
+      .sort((a, b) => b.seats.length - a.seats.length || b.list.length - a.list.length)
+      .map(({ list, seats }) => [[word(list[0], 1)], String(seats.length), String(list.length), seats.join('、')]));
+  } else {
+    t = table(['時間', '座號', '查了什麼', '看到的英文'], rows.map((r) => [hhmm(r.created_at), String(r.seat), [word(r, 1)], [r.found ? r.result.replace('[拆詞] ', '') : '']]));
+  }
+  $('table').replaceChildren(t);
+}
+async function load(clear) {
+  const mine = ++ticket;
+  if (clear) { rows = []; $('table').replaceChildren(); $('state').textContent = '讀取中…'; }
+  try {
+    const data = await rpc('teacher_lookups', { p_code: code, p_class: cls, p_from: since().toISOString() });
+    if (mine !== ticket) return true;
+    rows = data || [];
+    const seats = new Set(rows.map((r) => r.seat)).size;
+    $('state').textContent = `${cls} 班：${seats} 人查過，共 ${rows.length} 次。${new Date().toLocaleTimeString('zh-TW', { hour12: false })} 更新，每 10 秒自動更新。`;
+    draw();
+    return true;
+  } catch (e) {
+    if (mine !== ticket) return false;
+    if (e.detail && e.detail.code === '28000') { signOut('密碼不對，請再輸入一次。'); return false; }
+    $('state').textContent = '現在連不上，10 秒後自動再試。';
+    return false;
+  }
+}
+function signOut(msg) {
+  code = null; rows = [];
+  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+  $('board').hidden = true; $('gate').hidden = false; $('gateError').textContent = msg || '';
+}
+function enter() { $('gate').hidden = true; $('board').hidden = false; drawControls(); return load(true); }
+$('gateForm').onsubmit = async (e) => {
+  e.preventDefault();
+  code = $('code').value.trim();
+  if (!code) return;
+  if (await enter()) { try { localStorage.setItem(KEY, code); } catch { /* private mode */ } }
+};
+$('out').onclick = () => signOut();
+$('csv').onclick = () => {
+  const safe = (v) => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const lines = [['時間', '班級', '座號', '查詢', '結果'], ...rows.map((r) => [new Date(r.created_at).toLocaleString('zh-TW', { hour12: false }), r.class_code, r.seat, r.query, r.result])];
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.map(safe).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = `查詞紀錄_${cls}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+setInterval(() => { if (code && !document.hidden) load(false); }, 10000);
+try { code = localStorage.getItem(KEY); } catch { /* private mode */ }
+if (code) enter(); else $('gate').hidden = false;
