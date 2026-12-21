@@ -12,6 +12,7 @@ h2 { font-size:20px; margin:28px 0 8px; }
 .error { color:var(--stop); min-height:1.6em; margin:8px 0; }
 input[type=text],input[type=password] { width:100%; font:inherit; font-size:20px; padding:12px 14px; border:2px solid var(--line); border-radius:8px; background:#fff; color:inherit; }
 input:focus-visible,button:focus-visible,.pick input:focus-visible + span { outline:3px solid var(--go); outline-offset:2px; }
+button:disabled { opacity:.6; }
 button { font:inherit; color:inherit; cursor:pointer; min-height:44px; }
 .primary { background:var(--go); color:#fff; border:0; border-radius:8px; padding:12px 22px; font-weight:600; white-space:nowrap; }
 .quiet { background:none; border:1px solid var(--line); border-radius:8px; padding:6px 14px; font-size:16px; }

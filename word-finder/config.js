@@ -1,6 +1,7 @@
-// The publishable key is meant to be public. It can only add a lookup, or read lookups with the teacher code.
+// The publishable key is meant to be public. Adding a lookup needs a signed-in student; reading them needs the teacher code.
 const CONFIG = {
   api: 'https://keeivmcunyygkgnnpyus.supabase.co/rest/v1/rpc/',
+  login: 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/student-login',
   key: 'sb_publishable_AmwmMChGolkaBRDPe1Hosw_m10MKgkl',
   classes: ['801', '816', '905', '912'],
 };

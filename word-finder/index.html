@@ -12,14 +12,15 @@
 <body>
 <main id="login" class="sheet narrow" hidden>
   <h1>寫作查詞小幫手</h1>
-  <p class="lead">先選班級，再填座號。</p>
+  <p class="lead">用自我訂正中心的 PIN 碼登入。</p>
   <form id="loginForm" autocomplete="off">
     <fieldset class="classes" id="classes"><legend>班級</legend></fieldset>
     <label class="field">座號<input id="seat" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="例如 5"></label>
+    <label class="field">PIN 碼（6 個數字）<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
     <p class="error" id="loginError" role="alert"></p>
-    <button class="primary" type="submit">開始查詞</button>
+    <button class="primary" type="submit" id="enter">開始查詞</button>
   </form>
-  <p class="note">老師看得到每個座號查了哪些詞。</p>
+  <p class="note">老師看得到每個座號查了哪些詞。用完請按「換人」。</p>
 </main>
 
 <main id="app" class="sheet" hidden>
@@ -38,8 +39,8 @@
   </section>
   <footer class="note">部分字義取自 CC-CEDICT（CC BY-SA 4.0），經篩選與改寫。</footer>
 </main>
-<script src="config.js"></script>
-<script src="engine.js"></script>
-<script src="student.js"></script>
+<script src="config.js?v=2"></script>
+<script src="engine.js?v=2"></script>
+<script src="student.js?v=2"></script>
 </body>
 </html>

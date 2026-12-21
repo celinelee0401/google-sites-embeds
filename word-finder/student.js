@@ -41,8 +41,11 @@ async function flush() {
   try {
     let queue = store.get('queue', []);
     while (queue.length) {
-      try { await rpc('log_lookup', queue[0]); }
-      catch (e) { if (!e.status || e.status >= 500 || e.status === 429) break; }
+      try { await rpc('log_student_lookup', queue[0]); }
+      catch (e) {
+        if (!e.status || e.status >= 500 || e.status === 429) break;
+        if (e.detail?.code === '28000' && me?.token === queue[0].p_token) signOut('登入時間到了，請再登入一次。');
+      }
       queue = store.get('queue', []).slice(1);
       store.set('queue', queue);
     }
@@ -50,9 +53,9 @@ async function flush() {
 }
 function record(r) {
   const shown = r.cards ? r.cards.map((c) => (r.status === 'parts' ? c.zh + '=' : '') + c.en).join(' / ') : '';
-  const text = { found: shown, parts: '[拆詞] ' + shown, none: '[查不到]', blocked: '[擋下]' }[r.status];
+  const text = { rude: '[不雅]', found: shown, parts: '[拆詞] ' + shown, none: '[查不到]', blocked: '[擋下]' }[r.status];
   store.set('queue', [...store.get('queue', []), {
-    p_class: me.cls, p_seat: me.seat, p_query: r.q.slice(0, 20), p_result: text.slice(0, 200),
+    p_token: me.token, p_query: r.q.slice(0, 20), p_result: text.slice(0, 200),
     p_found: r.status === 'found' || r.status === 'parts',
   }]);
   flush();
@@ -92,6 +95,12 @@ function render(r) {
   const out = $('out');
   out.replaceChildren();
   if (r.status === 'notzh') { out.append(el('p', 'message', '請輸入中文，不要混英文或數字。')); return; }
+  if (r.status === 'rude') {
+    const box = el('div', 'stop');
+    box.append(el('h2', '', '這個詞不能在課堂上查'), el('p', '', '這次查詢已經記在你的座號，老師看得到。'));
+    out.append(box);
+    return;
+  }
   if (r.status === 'blocked') {
     const box = el('div', 'stop');
     box.append(el('h2', '', '不能查整個句子'), el('p', '', WHY[r.reason]));
@@ -114,7 +123,8 @@ function drawHistory() {
   }));
 }
 async function search(raw) {
-  if (!raw.trim()) return;
+  checkTime();
+  if (!me || !raw.trim()) return;
   if (!finder) {
     $('out').replaceChildren(el('p', 'message', '字典載入中，請等一下…'));
     try { await ready; } catch {
@@ -138,8 +148,17 @@ async function search(raw) {
     drawHistory();
   }
 }
+function signOut(msg) {
+  store.set('me', null); store.set('history', []);
+  $('out').replaceChildren();
+  $('q').value = ''; $('seat').value = ''; $('pin').value = '';
+  $('loginError').textContent = msg || '';
+  show();
+}
+function checkTime() { if (me && Date.now() > me.until) signOut('登入時間到了，請再登入一次。'); }
 function show() {
   me = store.get('me', null);
+  if (me && (!me.token || Date.now() > me.until)) { store.set('me', null); store.set('history', []); me = null; }
   $('login').hidden = !!me;
   $('app').hidden = !me;
   if (me) { $('who').textContent = `${me.cls} 班 ${me.seat} 號`; drawHistory(); flush(); }
@@ -151,20 +170,41 @@ CONFIG.classes.forEach((c) => {
   l.append(i, el('span', '', c));
   $('classes').append(l);
 });
-$('loginForm').onsubmit = (e) => {
+const LOGIN_ERROR = {
+  401: '座號或 PIN 碼不對，請再試一次。還沒設定過 PIN 碼，請告訴老師。',
+  429: '試太多次了，請等 15 分鐘，或請老師協助。',
+};
+$('loginForm').onsubmit = async (e) => {
   e.preventDefault();
   const cls = document.querySelector('input[name=cls]:checked')?.value;
   const seat = Number($('seat').value.normalize('NFKC'));
   if (!cls) { $('loginError').textContent = '請選班級。'; return; }
   if (!Number.isInteger(seat) || seat < 1 || seat > 60) { $('loginError').textContent = '請填座號，例如 5。'; return; }
+  const pin = $('pin').value.normalize('NFKC').trim();
+  if (!/^[0-9]{6}$/.test(pin)) { $('loginError').textContent = '請填 6 個數字的 PIN 碼。'; return; }
   $('loginError').textContent = '';
-  store.set('me', { cls, seat }); store.set('history', []);
-  show(); $('q').focus();
+  $('enter').disabled = true; $('enter').textContent = '登入中…';
+  try {
+    const res = await fetch(CONFIG.login, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ classCode: cls, seatNumber: seat, pin }),
+    });
+    if (!res.ok) { $('loginError').textContent = LOGIN_ERROR[res.status] || '現在連不上登入服務，請過一下再試。'; return; }
+    const { token, minutes } = await res.json();
+    store.set('me', { cls, seat, token, until: Date.now() + minutes * 60000 }); store.set('history', []);
+    show(); $('q').focus();
+  } catch {
+    $('loginError').textContent = '現在連不上網路，請過一下再試。';
+  } finally {
+    $('pin').value = '';
+    $('enter').disabled = false; $('enter').textContent = '開始查詞';
+  }
 };
-$('switch').onclick = () => { store.set('me', null); store.set('history', []); $('out').replaceChildren(); $('q').value = ''; $('seat').value = ''; show(); };
+$('switch').onclick = () => signOut();
 $('searchForm').onsubmit = (e) => { e.preventDefault(); search($('q').value); };
 $('q').addEventListener('focus', () => $('q').select());
 window.addEventListener('online', flush);
-setInterval(flush, 15000);
+setInterval(() => { checkTime(); flush(); }, 15000);
 loadWords();
 show();

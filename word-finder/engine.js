@@ -8,6 +8,9 @@
   const PERSON = set('媽媽 爸爸 爺爺 奶奶 阿公 阿嬤 哥哥 姊姊 姐姐 弟弟 妹妹 老師 同學 朋友 學生 小孩 孩子 動物 人 人們 家人 父母 爸媽 狗 貓');
   const STOP = set('的 了 著 過 嗎 呢 吧 啊 喔 把 被 個 很 地 得');
   const VERB_ONE = set('去 來 看 吃 喝 買 賣 玩 做 寫 讀 聽 說 走 跑 坐 站 拿 帶 給 找 等 住 睡 叫 問 用 開 關 穿 送 收 打 騎 搭 學 教 煮 洗 飛 掉 哭 笑 死 到 下 上 變 餵');
+  // Not looked up in class; the attempt still goes to the teacher page.
+  const RUDE = '幹你 幹您 幹妳 操你 操妳 肏 他媽的 你媽的 媽的 屁眼 雞掰 機掰 雞巴 雞雞 懶叫 懶覺 小鳥鳥 陰莖 陰道 陰部 性交 性愛 做愛 打炮 約炮 色情 自慰 手淫 打手槍 強姦 強暴 妓女 婊子 賤人 賤貨 白痴 白癡 智障 低能 腦殘 王八蛋 混蛋 去死 靠北 靠腰 靠邀 靠杯 三小 啥小 屌 奶子 裸體 蕩婦 淫 破麻 色狼 射精 保險套 白目'.split(' ');
+  const RUDE_ALONE = ['幹', '操', '靠', '賤', '姦', '屄'];
   const TAIL = /[了嗎呢吧啊喔耶啦]+$/;
 
   function create(curated, dict) {
@@ -112,6 +115,8 @@
     function lookup(raw) {
       const q = clean(raw);
       if (!/[\u4e00-\u9fff]/.test(q) || /[A-Za-z]/.test(q)) return { status: 'notzh', q };
+      const letters = raw.normalize('NFKC').replace(/[^\u4e00-\u9fff]/g, '');
+      if (RUDE.some((w) => letters.includes(w)) || RUDE_ALONE.includes(letters.replace(TAIL, ''))) return { status: 'rude', q };
       const reason = sentenceReason(raw);
       if (reason) return { status: 'blocked', q, reason, hints: pieces(q.slice(0, 20)).filter((c) => c.zh.length > 1 || VERB_ONE.has(c.zh)).slice(0, 4).map((c) => c.zh) };
       const hit = card(q);

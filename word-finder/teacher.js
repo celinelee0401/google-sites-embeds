@@ -25,7 +25,7 @@ function since() {
 const hhmm = (t) => new Date(t).toLocaleString('zh-TW', range === 'week'
   ? { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }
   : { hour: '2-digit', minute: '2-digit', hour12: false });
-const kind = (r) => (r.found ? '' : (r.result || '').includes('擋下') ? '擋下' : '查不到');
+const kind = (r) => (r.found ? '' : (r.result || '').includes('不雅') ? '不雅' : (r.result || '').includes('擋下') ? '擋下' : '查不到');
 
 function buttons(id, items, get, set) {
   $(id).replaceChildren(...items.map(([label, value]) => {
