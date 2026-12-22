@@ -118,3 +118,6 @@ textarea:focus-visible { outline:3px solid var(--go); outline-offset:2px; }
 .switch[aria-checked=true]::before { background:var(--go); }
 .switch[aria-checked=true]::after { left:33px; }
 .switch:disabled { opacity:.5; }
+.enWord { font-size:26px; font-weight:700; overflow-wrap:anywhere; }
+.meaning { margin:8px 0; font-size:22px; }
+.meaning b { background:linear-gradient(transparent 62%,var(--mark) 62%); }

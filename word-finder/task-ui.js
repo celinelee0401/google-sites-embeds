@@ -54,6 +54,7 @@ function drawTabs() {
 }
 window.closeTask = () => {
   saveDraft();
+  setEnglish(false);
   task = 'none'; draft = {}; drafts = {}; open = []; dirty.clear();
   drawTabs();
   $('task').replaceChildren();
@@ -68,6 +69,7 @@ window.checkTask = async () => {
   let now;
   try { now = await rpc('student_tasks', { p_token: token }); } catch { return; }
   if (!me || me.token !== token) return;
+  setEnglish(Boolean(now.english));
   const next = Object.keys(RENDER).filter((name) => now.open.includes(name));
   const first = asked !== token;
   asked = token;

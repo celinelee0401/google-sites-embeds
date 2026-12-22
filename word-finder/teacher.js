@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'word-finder-teacher-code';
 const RANGES = [['最近 50 分', '50'], ['今天', 'day'], ['最近 7 天', 'week']];
 const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time'], ['看寫作', 'writing']];
-const FEATURES = [['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
+const FEATURES = [['英翻中', 'english'], ['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
 let features = null; // class -> open features, once the server has answered
 let writing = { drafts: [], turns: [] };
 let code = null;
@@ -70,9 +70,13 @@ async function loadFeatures() {
   catch { if (!features) $('featureState').textContent = '功能開關沒有讀到，請重新整理網頁。'; return; }
   drawFeatures();
 }
+// An English lookup is saved as "[英翻中] full query = result".
+const enParts = (r) => (r.result || '').match(/^\[英翻中\] (.+?) = (.*)$/s);
+const asked = (r) => enParts(r)?.[1] || r.query;
+const seen = (r) => (r.found ? (enParts(r)?.[2] ?? r.result).replace('[拆詞] ', '') : '');
 function word(r, n) {
   const s = el('span', 'w');
-  s.append(el('span', r.found ? '' : 'bad', r.query));
+  s.append(el('span', r.found ? '' : 'bad', asked(r)));
   const extra = [n > 1 ? `×${n}` : '', kind(r)].filter(Boolean).join(' ');
   if (extra) s.append(' ', el('small', '', extra));
   return s;
@@ -134,14 +138,14 @@ function draw() {
   if (view === 'seat') {
     t = table(['座號', '次數', '查了什麼'], [...group(rows, (r) => r.seat)].sort((a, b) => a[0] - b[0])
       .map(([seat, list]) => [String(seat), String(list.length),
-        [...group([...list].reverse(), (r) => r.query)].map(([, same]) => word(same[0], same.length))]));
+        [...group([...list].reverse(), asked)].map(([, same]) => word(same[0], same.length))]));
   } else if (view === 'word') {
-    t = table(['單字或片語', '人數', '次數', '座號'], [...group(rows, (r) => r.query)]
+    t = table(['單字或片語', '人數', '次數', '座號'], [...group(rows, asked)]
       .map(([, list]) => ({ list, seats: [...new Set(list.map((r) => r.seat))].sort((a, b) => a - b) }))
       .sort((a, b) => b.seats.length - a.seats.length || b.list.length - a.list.length)
       .map(({ list, seats }) => [[word(list[0], 1)], String(seats.length), String(list.length), seats.join('、')]));
   } else {
-    t = table(['時間', '座號', '查了什麼', '看到的英文'], rows.map((r) => [hhmm(r.created_at), String(r.seat), [word(r, 1)], [r.found ? r.result.replace('[拆詞] ', '') : '']]));
+    t = table(['時間', '座號', '查了什麼', '看到的結果'], rows.map((r) => [hhmm(r.created_at), String(r.seat), [word(r, 1)], [seen(r)]]));
   }
   $('table').replaceChildren(t);
 }
@@ -206,7 +210,7 @@ $('changeForm').onsubmit = async (e) => {
 };
 $('csv').onclick = () => {
   const safe = (v) => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const lines = [['時間', '班級', '座號', '查詢', '結果'], ...rows.map((r) => [new Date(r.created_at).toLocaleString('zh-TW', { hour12: false }), r.class_code, r.seat, r.query, r.result])];
+  const lines = [['時間', '班級', '座號', '查詢', '結果'], ...rows.map((r) => [new Date(r.created_at).toLocaleString('zh-TW', { hour12: false }), r.class_code, r.seat, asked(r), r.result])];
   const a = el('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.map(safe).join(',')).join('\r\n')], { type: 'text/csv' }));
   a.download = `查詞紀錄_${cls}.csv`; a.click();

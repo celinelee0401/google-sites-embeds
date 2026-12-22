@@ -1,14 +1,17 @@
 const $ = (id) => document.getElementById(id);
-const POS = { n: '名詞', v: '動詞', a: '形容詞', d: '副詞', p: '介系詞', c: '連接詞', t: '時間', x: '片語' };
+const POS = { r: '代名詞', m: '數字', i: '感嘆詞', n: '名詞', v: '動詞', a: '形容詞', d: '副詞', p: '介系詞', c: '連接詞', t: '時間', x: '片語' };
 const WHY = {
   subject: '這裡面有主詞和動詞，是一個句子。',
   clause: '這是一個句子的一部分，請把詞拆開查。',
-  long: '這個太長了，最多 8 個字。',
+  long: '這個太長了，一次查一個單字或片語。',
   punct: '不要加標點符號，一次查一個詞。',
 };
 let me = null;
 let finder = null;
 let ready = null;
+let english = false; // the teacher opens English to Chinese per class
+let enFinder = null;
+let enReady = null;
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -28,10 +31,25 @@ async function getJson(url) {
   return r.json();
 }
 function loadWords() {
-  ready = Promise.all([getJson('curated.json?v=6'), getJson('dict.json?v=6')])
+  ready = Promise.all([getJson('curated.json?v=7'), getJson('dict.json?v=7')])
     .then(([c, d]) => { finder = WordFinder.create(c, d); });
   ready.catch(() => {});
 }
+
+function loadEnglish() {
+  if (enReady) return;
+  enReady = Promise.all([getJson('en.json?v=7'), getJson('curated.json?v=7')])
+    .then(([d, c]) => { enFinder = EnglishFinder.create(d, c); });
+  enReady.catch(() => { enReady = null; });
+}
+window.setEnglish = (on) => {
+  if (on) loadEnglish();
+  if (on === english) return;
+  english = on;
+  $('qLabel').textContent = on ? '輸入中文或英文的單字、片語' : '輸入中文單字或片語';
+  $('q').placeholder = on ? '例如：帶雨傘、look after' : '例如：帶雨傘';
+};
+const isEnglish = (text) => /[A-Za-z]/.test(text) && !/[\u4e00-\u9fff]/.test(text);
 
 // ---- lookup log: kept on the iPad until the server has it ----
 let sending = false;
@@ -52,8 +70,12 @@ async function flush() {
   } finally { sending = false; }
 }
 function record(r) {
-  const shown = r.cards ? r.cards.map((c) => (r.status === 'parts' ? c.zh + '=' : '') + c.en).join(' / ') : '';
-  const text = { rude: '[不雅]', found: shown, parts: '[拆詞] ' + shown, none: '[查不到]', blocked: '[擋下]' }[r.status];
+  const shown = r.lang !== 'en' && r.cards ? r.cards.map((c) => (r.status === 'parts' ? c.zh + '=' : '') + c.en).join(' / ') : '';
+  const zhText = { rude: '[不雅]', found: shown, parts: '[拆詞] ' + shown, none: '[查不到]', blocked: '[擋下]' };
+  // The saved query is cut at 20 letters, so an English lookup repeats it in full here.
+  const enShown = r.lang === 'en' && r.cards ? r.cards.map((c) => (r.status === 'parts' ? c.en + '=' : '') + meaning(c)).join(' / ') : '';
+  const enText = { rude: '[不雅]', found: enShown, parts: '[拆詞] ' + enShown, none: '[查不到]', blocked: '[擋下]' };
+  const text = r.lang === 'en' ? `[英翻中] ${r.q.slice(0, 80)} = ${enText[r.status]}` : zhText[r.status];
   store.set('queue', [...store.get('queue', []), {
     p_token: me.token, p_query: r.q.slice(0, 20), p_result: text.slice(0, 200),
     p_found: r.status === 'found' || r.status === 'parts',
@@ -82,6 +104,25 @@ function wordCard(c) {
   if (c.src === 'dict' && c.en.includes(';')) box.append(el('p', 'tip', '有好幾個意思，選最適合你句子的。'));
   return box;
 }
+const meaning = (c) => c.groups[0].zh;
+function englishCard(c) {
+  const box = el('article', 'card');
+  const top = el('div', 'cardTop');
+  top.append(el('span', 'enWord', c.en));
+  const say = el('button', 'quiet', '🔊 聽發音');
+  say.type = 'button'; say.onclick = () => speak(c.en);
+  top.append(say);
+  box.append(top);
+  if (c.note) box.append(el('p', 'tip', c.note));
+  c.groups.forEach((g) => {
+    const p = el('p', 'meaning');
+    if (POS[g.pos]) p.append(el('span', 'pos', POS[g.pos]), ' ');
+    p.append(el('b', '', g.zh));
+    box.append(p);
+  });
+  if (c.ex) box.append(el('p', 'ex', c.ex));
+  return box;
+}
 function chips(words) {
   const row = el('div', 'chips');
   words.forEach((w) => {
@@ -94,7 +135,7 @@ function chips(words) {
 function render(r) {
   const out = $('out');
   out.replaceChildren();
-  if (r.status === 'notzh') { out.append(el('p', 'message', '請輸入中文，不要混英文或數字。')); return; }
+  if (r.status === 'notzh') { out.append(el('p', 'message', english ? '一次只能查中文或英文，不要混在一起。' : '請輸入中文，不要混英文或數字。')); return; }
   if (r.status === 'rude') {
     const box = el('div', 'stop');
     box.append(el('h2', '', '這個詞不能在課堂上查'), el('p', '', '這次查詢已經記在你的座號，老師看得到。'));
@@ -106,6 +147,13 @@ function render(r) {
     box.append(el('h2', '', '不能查整個句子'), el('p', '', WHY[r.reason]));
     if (r.hints.length) box.append(el('p', '', '你可以改查：'), chips(r.hints));
     out.append(box);
+    return;
+  }
+  if (r.lang === 'en') {
+    if (r.status === 'none') out.append(el('p', 'message', r.related.length ? '查不到。檢查一下拼字，你要找的是不是：' : '查不到。檢查一下拼字，或舉手問老師。'), chips(r.related));
+    if (r.status === 'parts') out.append(el('p', 'message', '沒有整個片語，先看每個詞的意思：'));
+    r.cards.forEach((c) => out.append(englishCard(c)));
+    if (r.cards.some((c) => c.groups.length > 1 || c.groups[0].zh.includes('、'))) out.append(el('p', 'tip', '有好幾個意思時，看看原句，選最適合的。'));
     return;
   }
   if (r.status === 'none') out.append(el('p', 'message', '查不到這個詞。換一個簡單的說法，或舉手問老師。'));
@@ -125,24 +173,29 @@ function drawHistory() {
 async function search(raw) {
   checkTime();
   if (!me || !raw.trim()) return;
-  if (!finder) {
+  const en = english && isEnglish(raw);
+  if (en ? !enFinder : !finder) {
     $('out').replaceChildren(el('p', 'message', '字典載入中，請等一下…'));
-    try { await ready; } catch {
+    if (en) loadEnglish();
+    try { await (en ? enReady : ready); } catch {
       $('out').replaceChildren(el('p', 'message', '字典沒有載入成功，請檢查網路後再按一次查詢。'));
-      loadWords();
+      if (!en) loadWords();
       return;
     }
+    if (!me) return;
   }
-  const r = finder.lookup(raw);
+  const r = en ? { ...enFinder.lookup(raw), lang: 'en' } : finder.lookup(raw);
+  if (r.status === 'notword') r.status = 'notzh';
   render(r);
   if (r.status === 'notzh') return;
   record(r);
   if (r.status === 'found' || r.status === 'parts') {
     const list = store.get('history', []);
     r.cards.forEach((c) => {
-      const i = list.findIndex((h) => h.zh === c.zh);
+      const seen = { zh: en ? meaning(c) : c.zh, en: c.en };
+      const i = list.findIndex((h) => h.zh === seen.zh && h.en === seen.en);
       if (i >= 0) list.splice(i, 1);
-      list.unshift({ zh: c.zh, en: c.en });
+      list.unshift(seen);
     });
     store.set('history', list.slice(0, 30));
     drawHistory();

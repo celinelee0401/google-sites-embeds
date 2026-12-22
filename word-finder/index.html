@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>寫作查詞小幫手</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main id="login" class="sheet narrow" hidden>
@@ -31,9 +31,9 @@
   <section id="task" hidden></section>
   <div id="words">
   <form id="searchForm" autocomplete="off">
-    <label for="q">輸入中文單字或片語</label>
+    <label for="q" id="qLabel">輸入中文單字或片語</label>
     <div class="search">
-      <input id="q" type="text" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="例如：帶雨傘">
+      <input id="q" type="text" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="例如：帶雨傘">
       <button class="primary" type="submit">查詢</button>
     </div>
   </form>
@@ -43,12 +43,13 @@
     <ul id="history"></ul>
   </section>
   </div>
-  <footer class="note">部分字義取自 CC-CEDICT（CC BY-SA 4.0），經篩選與改寫。</footer>
+  <footer class="note">部分字義取自 CC-CEDICT（CC BY-SA 4.0）與 <a href="ECDICT-LICENSE.txt">ECDICT（MIT）</a>，經篩選與改寫。</footer>
 </main>
-<script src="config.js?v=6"></script>
-<script src="engine.js?v=6"></script>
-<script src="tasks.js?v=6"></script>
-<script src="student.js?v=6"></script>
-<script src="task-ui.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="engine.js?v=7"></script>
+<script src="engine-en.js?v=7"></script>
+<script src="tasks.js?v=7"></script>
+<script src="student.js?v=7"></script>
+<script src="task-ui.js?v=7"></script>
 </body>
 </html>
