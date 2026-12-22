@@ -99,7 +99,7 @@
         let step = 1;
         let hit = null;
         for (let n = Math.min(4, t.length - i); n > 1 && !hit; n--) {
-          if (n === t.length || t.slice(i, i + n).every((w) => LITTLE.has(w))) continue;
+          if (n === t.length || SUBJECT.has(t[i]) || SHORT.test(t[i]) || t.slice(i, i + n).every((w) => LITTLE.has(w) || HELPER.has(w))) continue;
           hit = plain(t.slice(i, i + n).join(' '));
           if (hit) step = n;
         }
