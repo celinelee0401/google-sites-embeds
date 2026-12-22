@@ -2,6 +2,7 @@
 const CONFIG = {
   api: 'https://keeivmcunyygkgnnpyus.supabase.co/rest/v1/rpc/',
   login: 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/student-login',
+  helper: 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/writing-helper',
   key: 'sb_publishable_AmwmMChGolkaBRDPe1Hosw_m10MKgkl',
   classes: ['801', '816', '905', '912'],
 };

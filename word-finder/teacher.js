@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'word-finder-teacher-code';
 const RANGES = [['最近 50 分', '50'], ['今天', 'day'], ['最近 7 天', 'week']];
 const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time'], ['看寫作', 'writing']];
-const TASK_CHOICES = [['只查單字', 'none'], ['Daily Affirmation', 'affirmation']];
+const TASK_CHOICES = [['只查單字', 'none'], ['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
 let tasks = {};
 let writing = { drafts: [], turns: [] };
 let code = null;
@@ -79,11 +79,33 @@ function group(list, key) {
   list.forEach((r) => { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
   return m;
 }
-const draftText = (d) => (d.task === 'affirmation' ? d.data.text || '' : '');
+const IDEA_LABELS = { where: '逃去哪裡', who: '遇到誰', problem: '困難', malcolm: 'Malcolm', how: '怎麼當上國王' };
+function draftText(d) {
+  if (d.task === 'affirmation') return d.data.text || '';
+  const ideas = Object.entries(IDEA_LABELS).filter(([k]) => d.data.ideas?.[k]).map(([k, zh]) => `${zh}：${d.data.ideas[k]}`);
+  const text = ['title', 'genre', 'setting', 'characters', 'plot', 'ending'].filter((k) => d.data[k]).map((k) => `${k[0].toUpperCase() + k.slice(1)}: ${d.data[k]}`);
+  return [...ideas, ...text].join('\n');
+}
+function turnText(t) {
+  const a = t.reply || {};
+  const say = t.kind === 'idea' ? [a.praise, a.question, ...(a.directions || []).map((x) => '・' + x)]
+    : [...(a.good || []).map((g) => `好：${g.quote}（${g.why}）`), ...(a.fixes || []).map((f) => `改 ${f.code}：${f.quote || '缺少這部分'} ${f.note}`), a.think];
+  return `${hhmm(t.created_at)} ${t.kind === 'idea' ? 'AI 提問' : 'AI 檢查'}\n` + say.filter(Boolean).join('\n');
+}
+const FLAG = { concern: '請關心這位學生', off_topic: '內容離題或不雅' };
 function drawWriting() {
   if (!writing.drafts.length) { $('table').replaceChildren(el('p', '', '這段時間還沒有寫作紀錄。')); return; }
-  $('table').replaceChildren(table(['座號', '任務', '寫了什麼'], writing.drafts.map((d) => [
-    String(d.seat), [d.task === 'affirmation' ? 'Affirmation' : 'Movie Poster'], [el('div', 'pre', draftText(d))]])));
+  $('table').replaceChildren(table(['座號', '任務', '寫了什麼', 'AI 對話'], writing.drafts.map((d) => {
+    const turns = d.task === 'poster' ? writing.turns.filter((t) => t.seat === d.seat) : [];
+    const cell = [];
+    turns.filter((t) => FLAG[t.reply?.flag]).forEach((t) => cell.push(el('p', 'bad', `${hhmm(t.created_at)} ${FLAG[t.reply.flag]}`), el('div', 'pre', t.text)));
+    if (turns.length) {
+      const box = el('details'); box.append(el('summary', '', `${turns.length} 次`));
+      turns.forEach((t) => box.append(el('div', 'pre turn', turnText(t))));
+      cell.push(box);
+    }
+    return [String(d.seat), [d.task === 'affirmation' ? 'Affirmation' : 'Movie Poster'], [el('div', 'pre', draftText(d))], cell];
+  })));
 }
 function draw() {
   if (view === 'writing') { drawWriting(); return; }
@@ -170,6 +192,6 @@ $('csv').onclick = () => {
   a.download = `查詞紀錄_${cls}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-setInterval(() => { if (code && !document.hidden) load(false); }, 10000);
+setInterval(() => { if (code && !document.hidden && !document.querySelector('details[open]')) load(false); }, 10000);
 try { code = localStorage.getItem(KEY); } catch { /* private mode */ }
 if (code) enter(); else $('gate').hidden = false;

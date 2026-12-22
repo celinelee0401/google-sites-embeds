@@ -80,3 +80,30 @@ textarea:focus-visible { outline:3px solid var(--go); outline-offset:2px; }
 .checks { margin:0; padding-left:1.4em; }
 .taskLabel { margin:0; align-self:center; }
 .pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.question { font-size:22px; font-weight:700; margin:0 0 12px; }
+.steps { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+.steps button { background:#fff; border:2px solid var(--line); border-radius:8px; padding:6px 14px; font-weight:600; }
+.steps button[aria-current] { background:var(--go); border-color:var(--go); color:#fff; }
+.next { display:block; margin-top:28px; }
+.clue { padding:12px 0; border-bottom:1px solid var(--line); }
+.clue p { margin:2px 0; }
+.field textarea { font-weight:400; margin-top:4px; }
+.part { padding:8px 0 20px; border-bottom:1px solid var(--line); }
+.part .frames { margin:6px 0 10px; }
+.part .frame { font-size:18px; padding:8px 12px; font-weight:500; }
+.count { font-weight:600; }
+.wordTable { list-style:none; padding:0; margin:0; }
+.wordTable li { display:flex; gap:16px; padding:6px 0; border-bottom:1px solid var(--line); }
+.wordTable b { flex:0 0 11em; }
+.script { font-size:20px; padding:14px 16px; background:var(--page); border-radius:8px; margin-bottom:12px; }
+.ask { margin-top:24px; }
+.answer { margin-top:12px; padding:14px 18px; background:#eaf3f8; border-radius:8px; }
+.answer h3 { font-size:18px; margin:16px 0 4px; }
+.answer h3:first-child { margin-top:0; }
+.answer p { margin:4px 0; }
+.askText { font-size:21px; font-weight:600; }
+.sample { font-size:17px; }
+.turn { padding:8px 0; border-top:1px solid var(--line); }
+.chip[aria-pressed=true] small { color:#fff; }
+.chip.two[aria-pressed=true] span { color:#fff; }
+.checks + .quiet { margin-top:8px; }
