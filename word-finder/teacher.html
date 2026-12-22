@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>查詞紀錄｜老師頁</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="gate" class="sheet narrow" hidden>
@@ -31,10 +31,12 @@
     <div class="seg" id="view" role="group" aria-label="排列方式"></div>
     <button id="csv" type="button" class="quiet">下載表格</button>
   </div>
+  <div class="controls"><span class="field taskLabel" id="taskLabel">今天的任務</span>
+    <div class="seg" id="taskSeg" role="group" aria-labelledby="taskLabel"></div></div>
   <p class="note" id="state" aria-live="polite"></p>
   <div class="scroll" id="table"></div>
 </main>
-<script src="config.js?v=2"></script>
-<script src="teacher.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="teacher.js?v=4"></script>
 </body>
 </html>

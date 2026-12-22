@@ -28,7 +28,7 @@ async function getJson(url) {
   return r.json();
 }
 function loadWords() {
-  ready = Promise.all([getJson('curated.json'), getJson('dict.json')])
+  ready = Promise.all([getJson('curated.json?v=4'), getJson('dict.json?v=4')])
     .then(([c, d]) => { finder = WordFinder.create(c, d); });
   ready.catch(() => {});
 }
@@ -149,6 +149,7 @@ async function search(raw) {
   }
 }
 function signOut(msg) {
+  if (window.closeTask) closeTask();
   store.set('me', null); store.set('history', []);
   $('out').replaceChildren();
   $('q').value = ''; $('seat').value = ''; $('pin').value = '';
@@ -161,7 +162,7 @@ function show() {
   if (me && (!me.token || Date.now() > me.until)) { store.set('me', null); store.set('history', []); me = null; }
   $('login').hidden = !!me;
   $('app').hidden = !me;
-  if (me) { $('who').textContent = `${me.cls} 班 ${me.seat} 號`; drawHistory(); flush(); }
+  if (me) { $('who').textContent = `${me.cls} 班 ${me.seat} 號`; drawHistory(); flush(); if (window.checkTask) checkTask(); }
 }
 
 CONFIG.classes.forEach((c) => {
@@ -193,7 +194,7 @@ $('loginForm').onsubmit = async (e) => {
     if (!res.ok) { $('loginError').textContent = LOGIN_ERROR[res.status] || '現在連不上登入服務，請過一下再試。'; return; }
     const { token, minutes } = await res.json();
     store.set('me', { cls, seat, token, until: Date.now() + minutes * 60000 }); store.set('history', []);
-    show(); $('q').focus();
+    show();
   } catch {
     $('loginError').textContent = '現在連不上網路，請過一下再試。';
   } finally {

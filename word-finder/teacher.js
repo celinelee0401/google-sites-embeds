@@ -1,7 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const KEY = 'word-finder-teacher-code';
 const RANGES = [['最近 50 分', '50'], ['今天', 'day'], ['最近 7 天', 'week']];
-const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time']];
+const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time'], ['看寫作', 'writing']];
+const TASK_CHOICES = [['只查單字', 'none'], ['Daily Affirmation', 'affirmation']];
+let tasks = {};
+let writing = { drafts: [], turns: [] };
 let code = null;
 let cls = CONFIG.classes[0];
 let range = 'day';
@@ -39,7 +42,13 @@ function buttons(id, items, get, set) {
 function drawControls() {
   buttons('cls', CONFIG.classes.map((c) => [c, c]), () => cls, (v) => { cls = v; load(true); });
   buttons('range', RANGES, () => range, (v) => { range = v; load(true); });
-  buttons('view', VIEWS, () => view, (v) => { view = v; draw(); });
+  buttons('view', VIEWS, () => view, (v) => { view = v; if (v === 'writing') load(true); else draw(); });
+  buttons('taskSeg', TASK_CHOICES, () => tasks[cls] || 'none', async (v) => {
+    const before = tasks[cls] || 'none';
+    tasks[cls] = v;
+    try { await rpc('teacher_set_task', { p_code: code, p_class: cls, p_task: v }); }
+    catch { tasks[cls] = before; $('state').textContent = '任務沒有切換成功，請再按一次。'; drawControls(); }
+  });
 }
 function word(r, n) {
   const s = el('span', 'w');
@@ -70,7 +79,14 @@ function group(list, key) {
   list.forEach((r) => { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
   return m;
 }
+const draftText = (d) => (d.task === 'affirmation' ? d.data.text || '' : '');
+function drawWriting() {
+  if (!writing.drafts.length) { $('table').replaceChildren(el('p', '', '這段時間還沒有寫作紀錄。')); return; }
+  $('table').replaceChildren(table(['座號', '任務', '寫了什麼'], writing.drafts.map((d) => [
+    String(d.seat), [d.task === 'affirmation' ? 'Affirmation' : 'Movie Poster'], [el('div', 'pre', draftText(d))]])));
+}
 function draw() {
+  if (view === 'writing') { drawWriting(); return; }
   if (!rows.length) { $('table').replaceChildren(el('p', '', '這段時間還沒有查詢紀錄。')); return; }
   let t;
   if (view === 'seat') {
@@ -92,6 +108,7 @@ async function load(clear) {
   if (clear) { rows = []; $('table').replaceChildren(); $('state').textContent = '讀取中…'; }
   try {
     const data = await rpc('teacher_lookups', { p_code: code, p_class: cls, p_from: since().toISOString() });
+    if (view === 'writing') writing = await rpc('teacher_writing', { p_code: code, p_class: cls, p_from: since().toISOString() });
     if (mine !== ticket) return true;
     rows = data || [];
     const seats = new Set(rows.map((r) => r.seat)).size;
@@ -112,7 +129,12 @@ function signOut(msg) {
   $('code').value = '';
   $('board').hidden = true; $('gate').hidden = false; $('gateError').textContent = msg || '';
 }
-function enter() { $('gate').hidden = true; $('board').hidden = false; drawControls(); return load(true); }
+async function enter() {
+  $('gate').hidden = true; $('board').hidden = false; drawControls();
+  if (!(await load(true))) return false;
+  try { tasks = (await rpc('teacher_tasks', { p_code: code })) || {}; drawControls(); } catch { /* the next visit reads it again */ }
+  return true;
+}
 $('gateForm').onsubmit = async (e) => {
   e.preventDefault();
   code = $('code').value.trim();
