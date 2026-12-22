@@ -28,7 +28,7 @@ async function getJson(url) {
   return r.json();
 }
 function loadWords() {
-  ready = Promise.all([getJson('curated.json?v=5'), getJson('dict.json?v=5')])
+  ready = Promise.all([getJson('curated.json?v=6'), getJson('dict.json?v=6')])
     .then(([c, d]) => { finder = WordFinder.create(c, d); });
   ready.catch(() => {});
 }

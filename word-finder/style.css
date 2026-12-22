@@ -78,7 +78,6 @@ textarea:focus-visible { outline:3px solid var(--go); outline-offset:2px; }
 .frame { text-align:left; background:#fff; border:2px solid var(--line); border-radius:8px; padding:10px 14px; font-size:20px; font-weight:600; }
 .saveRow { display:flex; align-items:center; gap:14px; margin-top:8px; }
 .checks { margin:0; padding-left:1.4em; }
-.taskLabel { margin:0; align-self:center; }
 .pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 .question { font-size:22px; font-weight:700; margin:0 0 12px; }
 .steps { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
@@ -107,3 +106,15 @@ textarea:focus-visible { outline:3px solid var(--go); outline-offset:2px; }
 .chip[aria-pressed=true] small { color:#fff; }
 .chip.two[aria-pressed=true] span { color:#fff; }
 .checks + .quiet { margin-top:8px; }
+.about { margin:0 0 18px; }
+.features { margin-bottom:24px; }
+.features h2 { margin:0; }
+.features table { width:auto; margin-top:8px; }
+.features th,.features td { padding-right:32px; vertical-align:middle; }
+.switch { position:relative; background:#fff; border:2px solid var(--line); color:var(--soft); border-radius:8px; padding:6px 14px 6px 62px; font-weight:600; }
+.switch::before { content:""; position:absolute; left:12px; top:50%; width:40px; height:22px; margin-top:-11px; border-radius:11px; background:#9aa8b5; }
+.switch::after { content:""; position:absolute; left:15px; top:50%; width:16px; height:16px; margin-top:-8px; border-radius:50%; background:#fff; }
+.switch[aria-checked=true] { border-color:var(--go); color:var(--go); }
+.switch[aria-checked=true]::before { background:var(--go); }
+.switch[aria-checked=true]::after { left:33px; }
+.switch:disabled { opacity:.5; }

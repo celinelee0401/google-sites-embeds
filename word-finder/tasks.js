@@ -2,6 +2,7 @@
 const TASKS = {
   affirmation: {
     title: 'My Daily Affirmation',
+    about: '寫一句今天送給自己的打氣話。先選心情，再點句框，最後填上字詞。',
     moods: [
       { zh: '考試緊張', frames: ['I can ___.', 'I am ready for ___.', 'I will ___ before the test.'], words: [['stay calm', '保持冷靜'], ['do my best', '盡力'], ['take a deep breath', '深呼吸'], ['study hard', '用功讀書'], ['the test', '考試']], ex: 'I can stay calm.' },
       { zh: '沒自信', frames: ['I believe in ___.', 'I am good at ___.', 'I am ___.'], words: [['myself', '我自己'], ['brave', '勇敢的'], ['special', '特別的'], ['drawing', '畫畫'], ['enough', '足夠好的']], ex: 'I believe in myself.' },
@@ -18,6 +19,7 @@ const TASKS = {
 
   poster: {
     title: 'Movie Poster',
+    about: '想一個 Macbeth 的電影續集，再寫成英文介紹。照著 5 個步驟做。',
     question: 'How did Fleance become the King of Scotland?',
     clues: [
       { page: 'p. 2', en: 'Banquo is “the father of kings.”', zh: '女巫說，Banquo 的後代會當國王。' },

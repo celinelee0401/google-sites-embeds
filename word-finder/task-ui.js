@@ -1,61 +1,84 @@
-// The "task of the day" tab. The teacher opens it per class; drafts are saved on the server.
-let task = 'none';
-let draft = {};
+// Class tasks. The teacher opens them per class; each open task gets a tab, and drafts are saved on the server.
+let task = 'none'; // the task on the screen last
+let draft = {}; // its draft: always drafts[task]
+let drafts = {};
+let open = [];
 let saveTimer = null;
-let dirty = false;
+const dirty = new Set();
 
 function showTab(name) {
-  $('task').hidden = name !== 'task';
   $('words').hidden = name !== 'words';
-  $('tabTask').setAttribute('aria-pressed', String(name === 'task'));
-  $('tabWords').setAttribute('aria-pressed', String(name === 'words'));
+  $('task').hidden = name === 'words';
+  $('tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.task || 'words') === name)));
+  if (name === 'words' || name === task) return;
+  saveDraft();
+  task = name;
+  draft = drafts[name] = drafts[name] || {};
+  $('task').replaceChildren(el('p', 'about', TASKS[name].about));
+  RENDER[name]($('task'));
 }
-$('tabTask').onclick = () => showTab('task');
 $('tabWords').onclick = () => showTab('words');
 
 function note(text) { const n = $('saveState'); if (n) n.textContent = text; }
 async function saveDraft() {
   clearTimeout(saveTimer);
-  if (!dirty || !me || task === 'none') return;
-  dirty = false;
+  if (!me) return;
   const token = me.token;
-  try {
-    await rpc('student_save_draft', { p_token: token, p_task: task, p_data: draft });
-    note('已儲存');
-  } catch (e) {
-    if (e.detail?.code === '22023') { note('老師已經關閉這個任務。'); return; }
-    dirty = true;
-    note('還沒存到，等一下會再試。');
-  }
+  await Promise.all([...dirty].map(async (name) => {
+    dirty.delete(name);
+    const say = (text) => { if (name === task) note(text); };
+    try {
+      await rpc('student_save_draft', { p_token: token, p_task: name, p_data: drafts[name] });
+      say('已儲存');
+    } catch (e) {
+      if (e.detail?.code === '22023') { say('老師已經關閉這個功能。'); return; }
+      if (me?.token === token) dirty.add(name);
+      say('還沒存到，等一下會再試。');
+    }
+  }));
 }
 function changed() {
-  dirty = true;
+  dirty.add(task);
   note('儲存中…');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveDraft, 1200);
 }
+function drawTabs() {
+  $('tabs').querySelectorAll('[data-task]').forEach((b) => b.remove());
+  open.forEach((name) => {
+    const b = el('button', '', TASKS[name].title);
+    b.type = 'button'; b.dataset.task = name; b.onclick = () => showTab(name);
+    $('tabWords').before(b);
+  });
+  $('tabs').hidden = !open.length;
+}
 window.closeTask = () => {
   saveDraft();
-  task = 'none'; draft = {}; dirty = false;
-  $('tabs').hidden = true;
+  task = 'none'; draft = {}; drafts = {}; open = []; dirty.clear();
+  drawTabs();
   $('task').replaceChildren();
   showTab('words');
 };
+let asked = null; // the sign-in whose tasks are on the screen
 window.checkTask = async () => {
   if (!me) return;
   await saveDraft();
+  if (!me) return;
   const token = me.token;
   let now;
-  try { now = await rpc('student_task', { p_token: token }); } catch { return; }
-  if (!me || me.token !== token || now.task === task) return;
-  if (!RENDER[now.task]) { if (task !== 'none') closeTask(); return; }
-  task = now.task;
-  draft = now.draft || {};
-  $('tabTask').textContent = TASKS[task].title;
-  $('tabs').hidden = false;
-  $('task').replaceChildren();
-  RENDER[task]($('task'));
-  showTab('task');
+  try { now = await rpc('student_tasks', { p_token: token }); } catch { return; }
+  if (!me || me.token !== token) return;
+  const next = Object.keys(RENDER).filter((name) => now.open.includes(name));
+  const first = asked !== token;
+  asked = token;
+  if (next.join() === open.join()) return;
+  const current = $('task').hidden ? 'words' : task;
+  open.filter((name) => !next.includes(name)).forEach((name) => { delete drafts[name]; dirty.delete(name); if (task === name) task = 'none'; });
+  next.filter((name) => !open.includes(name)).forEach((name) => { drafts[name] = now.drafts[name] || {}; });
+  open = next;
+  drawTabs();
+  // After sign-in the first task shows. Later on, a new tab appears without moving the student away from their work.
+  showTab(first && open.length ? open[0] : current === 'words' || open.includes(current) ? current : 'words');
 };
 setInterval(() => { if (me && !document.hidden) checkTask(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
@@ -123,7 +146,7 @@ const RENDER = {
     root.append(el('h2', 'first', '1. 你今天的心情或情況是？'), moods, help, label, area, row, el('p', 'also', '寫完檢查：'), list,
       el('p', 'tip', '想用別的字？按上面的「查單字」。'));
     const old = T.moods.find((m) => m.zh === draft.mood);
-    if (old) pick(old);
+    if (old) pick(old); else help.append(el('h2', '', '2. 選一個句框'), el('p', 'tip', '先選上面的心情，這裡就會出現句框。'));
   },
 
   poster(root) {
@@ -262,7 +285,7 @@ function stepCheck(body, T) {
 let aiReady = null;
 const HELP_ERROR = {
   not_ready: 'AI 小幫手還沒準備好，先用上面的句框。', limit: '今天的次數用完了。請問同組同學或老師。',
-  closed: '老師已經關閉這個任務。', sign_in: '登入時間到了，請按「換人」再登入一次。', too_short: '英文太少了，先寫 2–3 句再請 AI 看。',
+  closed: '老師已經關閉這個功能。', sign_in: '登入時間到了，請按「換人」再登入一次。', too_short: '英文太少了，先寫 2–3 句再請 AI 看。',
 };
 const lastAnswer = {};
 function askBox(body, kind, label, input, view) {

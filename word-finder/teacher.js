@@ -2,8 +2,8 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'word-finder-teacher-code';
 const RANGES = [['最近 50 分', '50'], ['今天', 'day'], ['最近 7 天', 'week']];
 const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time'], ['看寫作', 'writing']];
-const TASK_CHOICES = [['只查單字', 'none'], ['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
-let tasks = {};
+const FEATURES = [['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
+let features = null; // class -> open features, once the server has answered
 let writing = { drafts: [], turns: [] };
 let code = null;
 let cls = CONFIG.classes[0];
@@ -43,12 +43,32 @@ function drawControls() {
   buttons('cls', CONFIG.classes.map((c) => [c, c]), () => cls, (v) => { cls = v; load(true); });
   buttons('range', RANGES, () => range, (v) => { range = v; load(true); });
   buttons('view', VIEWS, () => view, (v) => { view = v; if (v === 'writing') load(true); else draw(); });
-  buttons('taskSeg', TASK_CHOICES, () => tasks[cls] || 'none', async (v) => {
-    const before = tasks[cls] || 'none';
-    tasks[cls] = v;
-    try { await rpc('teacher_set_task', { p_code: code, p_class: cls, p_task: v }); }
-    catch { tasks[cls] = before; $('state').textContent = '任務沒有切換成功，請再按一次。'; drawControls(); }
-  });
+}
+function drawFeatures() {
+  if (!features) { $('features').replaceChildren(); return; }
+  $('features').replaceChildren(table(['班級', ...FEATURES.map(([label]) => label)], CONFIG.classes.map((c) => [c, ...FEATURES.map(([label, name]) => {
+    const on = (features[c] || []).includes(name);
+    const b = el('button', 'switch', on ? '開啟中' : '已關閉');
+    b.type = 'button';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', String(on));
+    b.setAttribute('aria-label', `${c} 班 ${label}`);
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await rpc('teacher_set_feature', { p_code: code, p_class: c, p_feature: name, p_on: !on });
+        features[c] = (features[c] || []).filter((x) => x !== name).concat(on ? [] : name);
+        $('featureState').textContent = `${c} 班已${on ? '關閉' : '開啟'} ${label}，學生頁約 20 秒內會自動更新。`;
+      } catch { $('featureState').textContent = `${c} 班的 ${label} 沒有切換成功，請再按一次。`; }
+      drawFeatures();
+    };
+    return [b];
+  })])));
+}
+async function loadFeatures() {
+  try { features = (await rpc('teacher_features', { p_code: code })) || {}; }
+  catch { if (!features) $('featureState').textContent = '功能開關沒有讀到，請重新整理網頁。'; return; }
+  drawFeatures();
 }
 function word(r, n) {
   const s = el('span', 'w');
@@ -145,7 +165,7 @@ async function load(clear) {
   }
 }
 function signOut(msg) {
-  code = null; rows = [];
+  code = null; rows = []; features = null; drawFeatures();
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
   toggleChange(false);
   $('code').value = '';
@@ -154,7 +174,7 @@ function signOut(msg) {
 async function enter() {
   $('gate').hidden = true; $('board').hidden = false; drawControls();
   if (!(await load(true))) return false;
-  try { tasks = (await rpc('teacher_tasks', { p_code: code })) || {}; drawControls(); } catch { /* the next visit reads it again */ }
+  await loadFeatures();
   return true;
 }
 $('gateForm').onsubmit = async (e) => {
@@ -193,5 +213,6 @@ $('csv').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 setInterval(() => { if (code && !document.hidden && !document.querySelector('details[open]')) load(false); }, 10000);
+document.addEventListener('visibilitychange', () => { if (code && !document.hidden) loadFeatures(); });
 try { code = localStorage.getItem(KEY); } catch { /* private mode */ }
 if (code) enter(); else $('gate').hidden = false;
