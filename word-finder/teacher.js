@@ -108,6 +108,8 @@ async function load(clear) {
 function signOut(msg) {
   code = null; rows = [];
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+  toggleChange(false);
+  $('code').value = '';
   $('board').hidden = true; $('gate').hidden = false; $('gateError').textContent = msg || '';
 }
 function enter() { $('gate').hidden = true; $('board').hidden = false; drawControls(); return load(true); }
@@ -118,6 +120,26 @@ $('gateForm').onsubmit = async (e) => {
   if (await enter()) { try { localStorage.setItem(KEY, code); } catch { /* private mode */ } }
 };
 $('out').onclick = () => signOut();
+function toggleChange(open) {
+  $('changeForm').hidden = !open;
+  $('change').setAttribute('aria-expanded', String(open));
+  $('new1').value = ''; $('new2').value = ''; $('changeError').textContent = '';
+  if (open) $('new1').focus();
+}
+$('change').onclick = () => toggleChange($('changeForm').hidden);
+$('changeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const next = $('new1').value.trim();
+  if (next.length < 6) { $('changeError').textContent = '新密碼至少要 6 個字。'; return; }
+  if (next !== $('new2').value.trim()) { $('changeError').textContent = '兩次輸入的密碼不一樣。'; return; }
+  try {
+    await rpc('teacher_change_code', { p_code: code, p_new: next });
+    code = next;
+    try { localStorage.setItem(KEY, code); } catch { /* private mode */ }
+    toggleChange(false);
+    $('state').textContent = '密碼已更新，下次請用新密碼。';
+  } catch { $('changeError').textContent = '沒有改成功，請再試一次。'; }
+};
 $('csv').onclick = () => {
   const safe = (v) => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
   const lines = [['時間', '班級', '座號', '查詢', '結果'], ...rows.map((r) => [new Date(r.created_at).toLocaleString('zh-TW', { hour12: false }), r.class_code, r.seat, r.query, r.result])];

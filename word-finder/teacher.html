@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>查詞紀錄｜老師頁</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main id="gate" class="sheet narrow" hidden>
@@ -18,7 +18,13 @@
   </form>
 </main>
 <main id="board" class="sheet wide" hidden>
-  <header class="bar"><h1>查詞紀錄</h1><button id="out" type="button" class="quiet">登出</button></header>
+  <header class="bar"><h1>查詞紀錄</h1><span class="tools"><button id="change" type="button" class="quiet" aria-expanded="false">改密碼</button> <button id="out" type="button" class="quiet">登出</button></span></header>
+  <form id="changeForm" class="change" hidden>
+    <label class="field">新密碼（至少 6 個字）<input id="new1" type="password" autocomplete="new-password" maxlength="60"></label>
+    <label class="field">再輸入一次新密碼<input id="new2" type="password" autocomplete="new-password" maxlength="60"></label>
+    <p class="error" id="changeError" role="alert"></p>
+    <button class="primary" type="submit">儲存新密碼</button>
+  </form>
   <div class="controls">
     <div class="seg" id="cls" role="group" aria-label="班級"></div>
     <div class="seg" id="range" role="group" aria-label="時間"></div>
@@ -29,6 +35,6 @@
   <div class="scroll" id="table"></div>
 </main>
 <script src="config.js?v=2"></script>
-<script src="teacher.js?v=2"></script>
+<script src="teacher.js?v=3"></script>
 </body>
 </html>

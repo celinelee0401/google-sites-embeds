@@ -64,3 +64,4 @@ th,td { padding:10px 12px 10px 0; border-bottom:1px solid var(--line); vertical-
 .qrPage h1 { font-size:44px; }
 .qrPage p { font-size:26px; margin:8px 0; }
 @media (max-width:480px) { .search { flex-direction:column; } .classes { grid-template-columns:repeat(2,1fr); } }
+.change { max-width:420px; margin-bottom:24px; }
