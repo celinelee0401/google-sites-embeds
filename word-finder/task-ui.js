@@ -257,6 +257,7 @@ function stepCheck(body, T) {
   const todo = T.parts.filter(([k]) => !(draft[k] || '').trim()).map(([, en, zh]) => `${en} ${zh}`);
   if (!draft.genre) todo.push('Genre 類型');
   list.append(el('li', '', todo.length ? '還沒寫：' + todo.join('、') : '每一格都寫了。'), el('li', '', `現在有 ${n} 個字。${T.goal}`));
+  if (/[\u4e00-\u9fff]/.test(text + (draft.title || ''))) list.append(el('li', 'bad', '還有中文字。按上面的「查單字」，換成英文。'));
   if (/___/.test(text + (draft.title || ''))) list.append(el('li', 'bad', '還有 ___ 沒有填。'));
   body.append(el('p', 'also', '自己先檢查：'), list);
   if (text) {

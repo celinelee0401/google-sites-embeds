@@ -31,14 +31,14 @@ async function getJson(url) {
   return r.json();
 }
 function loadWords() {
-  ready = Promise.all([getJson('curated.json?v=8'), getJson('dict.json?v=8')])
+  ready = Promise.all([getJson('curated.json?v=9'), getJson('dict.json?v=9')])
     .then(([c, d]) => { finder = WordFinder.create(c, d); });
   ready.catch(() => {});
 }
 
 function loadEnglish() {
   if (enReady) return;
-  enReady = Promise.all([getJson('en.json?v=8'), getJson('curated.json?v=8')])
+  enReady = Promise.all([getJson('en.json?v=9'), getJson('curated.json?v=9')])
     .then(([d, c]) => { enFinder = EnglishFinder.create(d, c); });
   enReady.catch(() => { enReady = null; });
 }
