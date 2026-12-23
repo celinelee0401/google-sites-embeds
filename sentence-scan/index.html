@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>手寫句子辨識測試</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main>
+  <h1>手寫句子辨識測試</h1>
+
+  <section id="gate" hidden>
+    <p>請用老師給的完整連結打開這一頁，或在這裡輸入測試碼。</p>
+    <form id="gateForm"><input id="code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="測試碼"><button class="go">進入</button></form>
+  </section>
+
+  <section id="shoot" hidden>
+    <p class="say">把整張紙拍進去，四個角的 <b>■</b> 都要看得到。</p>
+    <div class="row">
+      <label class="go file">拍照<input id="camera" type="file" accept="image/*" capture="environment"></label>
+      <label class="plain file">從相簿選<input id="album" type="file" accept="image/*"></label>
+    </div>
+    <p class="small">照片留在這台 iPad。只有 10 格答案會送去給 AI 認字，用完不存在這個網站。</p>
+  </section>
+
+  <section id="check" hidden>
+    <p class="say" id="checkSay"></p>
+    <div id="stage"><canvas id="photo"></canvas><svg id="quad" aria-hidden="true"><polygon></polygon></svg></div>
+    <div class="row"><button class="go" id="read">讓 AI 認字</button><button class="plain" id="again">重拍</button></div>
+  </section>
+
+  <section id="result" hidden>
+    <p class="say">AI 認出來的字，和紙上寫的<b>一模一樣</b>嗎？不一樣就改成紙上寫的，<b>寫錯的字也要照紙上的錯</b>。</p>
+    <ol id="rows"></ol>
+    <div class="row"><button class="go" id="done">核對完了，看結果</button></div>
+    <div id="report" hidden>
+      <h2 id="headline"></h2>
+      <p id="detail"></p>
+      <ul id="wrong"></ul>
+      <div class="row"><button class="plain" id="copy">複製結果</button><button class="go" id="next">拍下一張</button></div>
+    </div>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<script src="scan.js?v=1"></script>
+<script src="score.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

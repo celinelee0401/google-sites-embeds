@@ -1,0 +1,123 @@
+const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/sentence-scan';
+const MAX_SIDE = 3600; // keeps an iPad photo sharp without running out of memory
+const $ = (id) => document.getElementById(id);
+let code = '', photo = null, corners = null, reading = null;
+
+function show(name) { for (const s of ['gate', 'shoot', 'check', 'result']) $(s).hidden = s !== name; }
+function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
+
+function enter(value) {
+  code = value.trim();
+  try { if (code) sessionStorage.setItem('scan-code', code); } catch {}
+  show(code ? 'shoot' : 'gate');
+}
+{
+  const fromLink = decodeURIComponent((location.hash.match(/k=([^&]+)/) || [])[1] || '');
+  let kept = ''; try { kept = sessionStorage.getItem('scan-code') || ''; } catch {}
+  enter(fromLink || kept);
+}
+$('gateForm').onsubmit = (e) => { e.preventDefault(); enter($('code').value); };
+
+async function load(file) {
+  if (!file) return;
+  say('照片處理中…');
+  try {
+    const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+    photo = document.createElement('canvas');
+    photo.width = Math.round(img.width * k); photo.height = Math.round(img.height * k);
+    photo.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, photo.width, photo.height);
+  } catch { say('這張照片打不開，請重拍一張。', true); return; }
+  corners = Scan.findCorners(photo);
+  const ok = Boolean(corners);
+  if (!ok) { const w = photo.width, h = photo.height; corners = [[.12, .1], [.88, .1], [.88, .9], [.12, .9]].map(([x, y]) => ({ x: x * w, y: y * h })); }
+  $('checkSay').textContent = ok ? '四個圓圈都在 ■ 上面嗎？沒對準就用手指拖過去。' : '找不到四個 ■。請重拍，或用手指把四個圓圈拖到 ■ 上面。';
+  drawCheck();
+  const tall = Math.hypot(corners[0].x - corners[3].x, corners[0].y - corners[3].y);
+  say(ok && tall < 1300 ? '紙在照片裡有點小，靠近一點重拍會認得更準。' : '', true);
+}
+for (const id of ['camera', 'album']) $(id).onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; load(f); };
+
+function drawCheck() {
+  show('check');
+  const view = $('photo'), k = Math.min(1, 1400 / Math.max(photo.width, photo.height));
+  view.width = Math.round(photo.width * k); view.height = Math.round(photo.height * k);
+  view.getContext('2d').drawImage(photo, 0, 0, view.width, view.height);
+  $('quad').setAttribute('viewBox', `0 0 ${photo.width} ${photo.height}`);
+  $('quad').setAttribute('preserveAspectRatio', 'none');
+  $('stage').querySelectorAll('.grip').forEach((n) => n.remove());
+  const place = () => $('quad').firstElementChild.setAttribute('points', corners.map((p) => `${p.x},${p.y}`).join(' '));
+  corners.forEach((p, i) => {
+    const g = document.createElement('button');
+    g.type = 'button'; g.className = 'grip'; g.setAttribute('aria-label', `第 ${i + 1} 個角`);
+    const put = () => { g.style.left = `${p.x / photo.width * 100}%`; g.style.top = `${p.y / photo.height * 100}%`; place(); };
+    g.onpointerdown = (e) => g.setPointerCapture(e.pointerId);
+    g.onpointermove = (e) => {
+      if (!g.hasPointerCapture(e.pointerId)) return;
+      const box = $('stage').getBoundingClientRect();
+      p.x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * photo.width;
+      p.y = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)) * photo.height;
+      put();
+    };
+    put(); $('stage').append(g);
+  });
+}
+$('again').onclick = () => { say(''); show('shoot'); };
+
+const ERRORS = {
+  code: '測試碼不對，請用老師給的連結重新打開。', not_ready: 'AI 金鑰還沒設定好，請告訴老師。',
+  input: '照片格式有問題，請重拍一張。', busy: 'AI 現在很忙，請等一分鐘再試。',
+};
+async function read() {
+  $('read').disabled = true;
+  say('AI 認字中，大約需要半分鐘…');
+  try {
+    const flat = Scan.flatten(photo, corners), rows = Scan.findRows(flat), cuts = Scan.cutRows(flat, rows);
+    if (!rows.found) throw new Error('grid');
+    const began = performance.now();
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, boxes: cuts.map((c) => c.toDataURL('image/jpeg', 0.9)) }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'network');
+    reading = { cuts, lines: data.lines, usage: data.usage, model: data.model, seconds: (performance.now() - began) / 1000 };
+    drawResult(); say('');
+  } catch (e) {
+    say(e.message === 'grid' ? '找不到作答的格線。請確認四個圓圈都在 ■ 上面，或重拍一張。' : ERRORS[e.message] || '沒有連上 AI，請檢查網路再試一次。', true);
+  }
+  $('read').disabled = false;
+}
+$('read').onclick = read;
+
+const fit = (box) => { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 4}px`; };
+function drawResult() {
+  show('result'); $('report').hidden = true;
+  $('rows').replaceChildren(...reading.cuts.map((cut, i) => {
+    const li = document.createElement('li'), n = document.createElement('b'), box = document.createElement('textarea'), line = reading.lines[i];
+    n.textContent = i + 1;
+    Object.assign(box, { rows: 1, value: line.text, spellcheck: false, autocomplete: 'off' });
+    box.setAttribute('autocorrect', 'off'); box.setAttribute('autocapitalize', 'off'); box.setAttribute('aria-label', `第 ${i + 1} 題`);
+    box.oninput = () => { fit(box); box.classList.toggle('changed', box.value !== line.text); $('report').hidden = true; };
+    li.append(n, cut, box);
+    if (line.unsure.length) {
+      const p = document.createElement('p'); p.className = 'unsure'; p.append('AI 不確定：');
+      line.unsure.forEach((w) => { const k = document.createElement('mark'); k.textContent = w; p.append(k, ' '); });
+      li.append(p);
+    }
+    return li;
+  }));
+  $('rows').querySelectorAll('textarea').forEach(fit);
+  scrollTo(0, 0);
+}
+
+let summary = '';
+$('done').onclick = () => {
+  const rows = [...$('rows').querySelectorAll('textarea')].map((b, i) => ({ paper: b.value, ai: reading.lines[i].text }));
+  const s = Score.sheet(rows), pct = s.total ? Math.round(s.right / s.total * 1000) / 10 : 0;
+  $('headline').textContent = `AI 認對 ${s.right} / ${s.total} 個字（${pct}%）`;
+  $('detail').textContent = `${s.rows} 句裡有 ${s.same} 句完全一樣。大小寫和標點也算在內。用時 ${reading.seconds.toFixed(0)} 秒。`;
+  $('wrong').replaceChildren(...s.wrong.map((w) => { const li = document.createElement('li'); li.textContent = `第 ${w.n} 題：紙上寫「${w.paper ?? '（沒有這個字）'}」，AI 認成「${w.ai ?? '（漏掉）'}」`; return li; }));
+  summary = [$('headline').textContent, $('detail').textContent, ...[...$('wrong').children].map((n) => n.textContent),
+    `模型 ${reading.model}，用量 ${reading.usage.input}＋${reading.usage.output}`, ...rows.map((r, i) => `${i + 1}. 紙上：${r.paper}\n   AI：${r.ai}`)].join('\n');
+  $('report').hidden = false; $('report').scrollIntoView({ behavior: 'smooth' });
+};
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary); say('已複製，可以貼到對話裡。'); } catch { say('沒有複製成功，請用截圖。', true); } };
+$('next').onclick = () => { photo = corners = reading = null; say(''); show('shoot'); scrollTo(0, 0); };
