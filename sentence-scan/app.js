@@ -2,9 +2,10 @@ const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/sentence-scan
 const MAX_SIDE = 3600; // keeps an iPad photo sharp without running out of memory
 const $ = (id) => document.getElementById(id);
 const QUIZ = (location.hash.match(/q=([\w-]+)/) || [])[1] || ''; // with a quiz code the page also grades
+const who = () => (Student.me ? { token: Student.me.token, quiz: QUIZ } : { code, quiz: QUIZ });
 let code = '', photo = null, corners = null, reading = null;
 
-function show(name) { for (const s of ['gate', 'shoot', 'check', 'result', 'marks']) $(s).hidden = s !== name; }
+function show(name) { for (const s of ['gate', 'login', 'closed', 'shoot', 'check', 'result', 'marks']) $(s).hidden = s !== name; }
 function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
 
 function enter(value) {
@@ -12,10 +13,12 @@ function enter(value) {
   try { if (code) sessionStorage.setItem('scan-code', code); } catch {}
   show(code ? 'shoot' : 'gate');
 }
+const fail = (word) => { if (word === 'signin') Student.out('登入時間到了，請再登入一次。'); else if (word === 'closed') show('closed'); };
 {
   const fromLink = decodeURIComponent((location.hash.match(/k=([^&]+)/) || [])[1] || '');
   let kept = ''; try { kept = sessionStorage.getItem('scan-code') || ''; } catch {}
-  enter(fromLink || kept);
+  // A quiz link without a test code is the student page: PIN sign-in, and the marks go to the teacher.
+  if (Student.quiz && !fromLink) Student.start(); else enter(fromLink || kept);
 }
 $('gateForm').onsubmit = (e) => { e.preventDefault(); enter($('code').value); };
 
@@ -68,6 +71,7 @@ $('again').onclick = () => { say(''); show('shoot'); };
 const ERRORS = {
   code: '測試碼不對，請用老師給的連結重新打開。', not_ready: 'AI 金鑰還沒設定好，請告訴老師。',
   input: '照片格式有問題，請重拍一張。', busy: 'AI 現在很忙，請等一分鐘再試。',
+  signin: '登入時間到了，請再登入一次。', closed: '老師現在沒有開放這份測驗。', limit: '今天拍太多次了，請找老師幫忙。',
 };
 async function read() {
   $('read').disabled = true;
@@ -76,13 +80,14 @@ async function read() {
     const flat = Scan.flatten(photo, corners), rows = Scan.findRows(flat), cuts = Scan.cutRows(flat, rows);
     if (!rows.found) throw new Error('grid');
     const began = performance.now();
-    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, boxes: cuts.map((c) => c.toDataURL('image/jpeg', 0.9)) }) });
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...who(), boxes: cuts.map((c) => c.toDataURL('image/jpeg', 0.9)) }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'network');
-    reading = { cuts, lines: data.lines, usage: data.usage, model: data.model, seconds: (performance.now() - began) / 1000 };
+    reading = { id: data.id, cuts, lines: data.lines, usage: data.usage, model: data.model, seconds: (performance.now() - began) / 1000 };
     drawResult(); say('');
   } catch (e) {
     say(e.message === 'grid' ? '找不到作答的格線。請確認四個圓圈都在 ■ 上面，或重拍一張。' : ERRORS[e.message] || '沒有連上 AI，請檢查網路再試一次。', true);
+    fail(e.message);
   }
   $('read').disabled = false;
 }
@@ -109,7 +114,7 @@ function drawResult() {
   scrollTo(0, 0);
 }
 
-if (QUIZ) { $('title').textContent = document.title = `${QUIZ} 句子測驗`; $('done').textContent = '核對完了，看分數'; }
+if (QUIZ) { $('title').textContent = document.title = QUIZZES[QUIZ]?.title || `${QUIZ} 句子測驗`; $('done').textContent = '核對完了，看分數'; }
 let summary = '';
 $('done').onclick = async () => {
   const rows = [...$('rows').querySelectorAll('textarea')].map((b, i) => ({ paper: b.value, ai: reading.lines[i].text }));
@@ -121,12 +126,12 @@ $('done').onclick = async () => {
     `模型 ${reading.model}，用量 ${reading.usage.input}＋${reading.usage.output}`, ...rows.map((r, i) => `${i + 1}. 紙上：${r.paper}\n   AI：${r.ai}`)].join('\n');
   if (QUIZ) {
     $('done').disabled = true; say('AI 批改中，大約需要 10 到 20 秒…');
-    try { await Grade.run(code, QUIZ, rows, reading.cuts); $('readingText').textContent = summary; show('marks'); say(''); scrollTo(0, 0); }
-    catch (e) { say(ERRORS[e.message] || '沒有連上 AI，請檢查網路，再按一次「看分數」。', true); }
+    try { await Grade.run({ ...who(), id: reading.id }, rows, reading.cuts); $('readingText').textContent = summary; show('marks'); say(''); scrollTo(0, 0); }
+    catch (e) { say(ERRORS[e.message] || '沒有連上 AI，請檢查網路，再按一次「看分數」。', true); fail(e.message); }
     $('done').disabled = false;
     return;
   }
   $('report').hidden = false; $('report').scrollIntoView({ behavior: 'smooth' });
 };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary); say('已複製，可以貼到對話裡。'); } catch { say('沒有複製成功，請用截圖。', true); } };
-$('next').onclick = $('another').onclick = () => { photo = corners = reading = null; say(''); show('shoot'); scrollTo(0, 0); };
+$('next').onclick = $('another').onclick = () => { photo = corners = reading = null; say(''); if (Student.me) Student.home(); else show('shoot'); scrollTo(0, 0); };

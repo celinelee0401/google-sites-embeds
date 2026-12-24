@@ -56,3 +56,31 @@ textarea { display:block; resize:none; line-height:1.4; overflow:hidden; }
 .answer ul { margin:4px 0 0; padding-left:1.2em; }
 #reading { margin-top:32px; color:var(--soft); font-size:15px; }
 #reading p { white-space:pre-wrap; }
+.link { background:none; border:0; padding:0 8px; min-height:44px; color:var(--go); text-decoration:underline; font-weight:400; }
+#classes { display:flex; flex-wrap:wrap; gap:10px; border:0; padding:0; margin:0 0 14px; }
+#classes legend { padding:0 0 6px; }
+.pick { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:8px 20px 8px 14px; border:2px solid var(--line); border-radius:8px; cursor:pointer; font-weight:600; }
+.pick:has(:checked) { border-color:var(--go); background:#eef6fb; }
+.pick input { width:20px; height:20px; accent-color:var(--go); }
+.field { display:block; max-width:320px; margin:0 0 14px; }
+input[type=password] { font:inherit; font-size:20px; width:100%; padding:10px 12px; border:2px solid var(--line); border-radius:8px; }
+main.wide { max-width:1080px; }
+.open { align-items:center; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:16px; }
+th,td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:center; white-space:nowrap; }
+th { color:var(--soft); font-weight:600; }
+td.left { text-align:left; white-space:normal; }
+td.total { font-weight:700; font-size:20px; }
+td.ok { color:#1d6b3f; }
+td.no2 { color:var(--stop); font-weight:600; background:#fdf1f0; }
+td.detail { text-align:left; white-space:normal; background:#f7f9fb; padding:12px; }
+.one { display:flex; gap:12px; align-items:flex-start; padding:6px 0; border-bottom:1px solid var(--line); }
+.one > div { flex:1; }
+.one p { margin:0; }
+#review { list-style:none; margin:0; padding:0; }
+#review li { padding:12px 14px; margin-bottom:10px; background:#fff6d6; border-radius:8px; }
+#review .row { margin:8px 0 0; }
+#review p { margin:0; }
+select { font:inherit; min-height:44px; padding:6px 10px; border:2px solid var(--line); border-radius:8px; background:#fff; color:inherit; }
+.wide #status:not(:empty) { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: #fff; }

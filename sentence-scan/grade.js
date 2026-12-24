@@ -28,7 +28,7 @@ const Grade = (() => {
     const good = !item.blank && !item.codes.length;
     const mark = item.blank ? '沒寫' : good ? '✓' : item.codes.join(' ');
     const line = el('p', 'line', ...(item.blank ? ['（沒有寫）'] : parts(item.text, item.errors).map((p) => p.bad ? el('u', '', p.text) : p.text)));
-    const li = el('li', good ? 'good' : 'bad', el('div', 'top', el('b', 'no', String(i + 1)), el('span', 'mark', mark), el('span', 'pts', `${item.points} 分`)), cut, line);
+    const li = el('li', good ? 'good' : 'bad', el('div', 'top', el('b', 'no', String(i + 1)), el('span', 'mark', mark), el('span', 'pts', `${item.points} 分`)), ...(cut ? [cut] : []), line);
     if (item.errors.length) li.append(el('ul', 'hints', ...item.errors.map((e) => el('li', '', el('b', '', `${e.code} ${NAMES[e.code]}`), e.hint))));
     if (row.paper !== row.ai) li.append(el('p', 'note', `你改過 AI 認的字。AI 原本認成：${row.ai || '（空白）'}`));
     if (item.ask) li.append(el('p', 'note', '這題 AI 不太確定，請在紙上的題號旁畫「？」，老師會看。'));
@@ -42,10 +42,16 @@ const Grade = (() => {
   }
   const steps = (...list) => by('steps').replaceChildren(...list.map((t) => el('li', '', t)));
 
-  async function run(code, quiz, rows, cuts) {
-    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, quiz, lines: rows.map((r) => r.paper) }) });
+  let id = null;
+  async function run(auth, rows, cuts) {
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, lines: rows.map((r) => r.paper) }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'network');
+    id = auth.id;
+    draw(data, rows, cuts);
+    by('again2').hidden = data.counted !== false;
+  }
+  function draw(data, rows, cuts) {
     const perfect = data.items.every((x) => !x.blank && !x.codes.length);
     by('score').textContent = data.score;
     by('cards').replaceChildren(...data.items.map((x, i) => card(x, i, rows[i], cuts[i])));
@@ -53,11 +59,19 @@ const Grade = (() => {
     if (perfect) steps('全對，太棒了！把分數抄到紙上，每題的「批改」格打 ✓。');
     else steps('把分數和每題的記號（✓ 或代碼）抄到紙上。', '看紅線和提示，用藍筆在紙的右邊改寫錯的句子。', '全部改完，再按最下面的「我改好了」看正解。');
   }
-  by('fixed').onclick = () => {
+  // Shows the last marked sheet again, for example after the page was closed.
+  function restore(last) {
+    id = last.id;
+    draw(last, last.items.map((x, i) => ({ paper: x.text, ai: last.ai?.[i] ?? x.text })), []);
+    by('again2').hidden = true;
+    if (last.fixed && !by('fixed').hidden) reveal();
+  }
+  function reveal() {
     by('cards').querySelectorAll('.answer').forEach((n) => { n.hidden = false; });
     by('fixed').hidden = true; by('another').hidden = false;
     steps('對照正解和你的藍筆句子。', '還有錯的地方，用紅筆改在同一格。');
     scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  return { run, parts };
+  }
+  by('fixed').onclick = () => { reveal(); if (Student.me && id) rpc('student_sentences_fixed', { p_token: Student.me.token, p_id: id }).catch(() => {}); };
+  return { run, restore, parts };
 })();
