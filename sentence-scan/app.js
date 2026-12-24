@@ -66,7 +66,7 @@ function drawCheck() {
     put(); $('stage').append(g);
   });
 }
-$('again').onclick = () => { say(''); show('shoot'); };
+$('again').onclick = $('again3').onclick = () => { say(''); show('shoot'); };
 
 const ERRORS = {
   code: '測試碼不對，請用老師給的連結重新打開。', not_ready: 'AI 金鑰還沒設定好，請告訴老師。',
@@ -103,11 +103,6 @@ function drawResult() {
     box.setAttribute('autocorrect', 'off'); box.setAttribute('autocapitalize', 'off'); box.setAttribute('aria-label', `第 ${i + 1} 題`);
     box.oninput = () => { fit(box); box.classList.toggle('changed', box.value !== line.text); $('report').hidden = true; };
     li.append(n, cut, box);
-    if (line.unsure.length) {
-      const p = document.createElement('p'); p.className = 'unsure'; p.append('AI 不確定：');
-      line.unsure.forEach((w) => { const k = document.createElement('mark'); k.textContent = w; p.append(k, ' '); });
-      li.append(p);
-    }
     return li;
   }));
   $('rows').querySelectorAll('textarea').forEach(fit);

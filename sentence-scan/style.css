@@ -1,4 +1,4 @@
-:root { --ink:#1c2b3a; --soft:#56677a; --line:#d5dde5; --go:#0f5c8c; --stop:#a3271f; --mark:#ffe680; }
+:root { --ink:#1c2b3a; --soft:#56677a; --line:#d5dde5; --go:#0f5c8c; --stop:#a3271f; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
 body { margin:0; background:#eef2f5; color:var(--ink); font:18px/1.6 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
@@ -28,8 +28,6 @@ textarea { display:block; resize:none; line-height:1.4; overflow:hidden; }
 #rows b { font-size:20px; grid-row:1 / 4; }
 #rows canvas { display:block; width:100%; border:1px solid var(--line); margin-bottom:8px; }
 #rows .changed { border-color:var(--go); background:#eef6fb; }
-.unsure { margin:4px 0 0; font-size:16px; }
-.unsure mark { background:var(--mark); padding:0 4px; }
 #wrong { padding-left:1.2em; }
 #status { font-size:18px; min-height:1.6em; }
 #status.bad { color:var(--stop); font-weight:600; }

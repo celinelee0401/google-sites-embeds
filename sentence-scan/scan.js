@@ -2,7 +2,8 @@
 // Everything here runs on the iPad. Only the ten answer boxes are sent out, never the header.
 const Scan = (() => {
   // Positions on the sheet, as fractions of the box whose corners are the centres of the four squares.
-  const SHEET = { left: 0.047, right: 0.918, top: 0.049, bottom: 0.98, rows: 10, ratio: 1.468 };
+  // The cut goes a little past the right edge of the table, so a word that runs over the line is still read.
+  const SHEET = { left: 0.047, right: 1.04, top: 0.049, bottom: 0.98, rows: 10, ratio: 1.468 };
   const OUT_W = 1600, MARGIN = 0.05;
 
   function gray(canvas) {

@@ -31,7 +31,6 @@ const Grade = (() => {
     const li = el('li', good ? 'good' : 'bad', el('div', 'top', el('b', 'no', String(i + 1)), el('span', 'mark', mark), el('span', 'pts', `${item.points} 分`)), ...(cut ? [cut] : []), line);
     if (item.errors.length) li.append(el('ul', 'hints', ...item.errors.map((e) => el('li', '', el('b', '', `${e.code} ${NAMES[e.code]}`), e.hint))));
     if (row.paper !== row.ai) li.append(el('p', 'note', `你改過 AI 認的字。AI 原本認成：${row.ai || '（空白）'}`));
-    if (item.ask) li.append(el('p', 'note', '這題 AI 不太確定，請在紙上的題號旁畫「？」，老師會看。'));
     if (!good) {
       const box = el('div', 'answer', el('p', '', el('b', '', '正確句子　'), item.corrected));
       if (item.answer !== item.corrected) box.append(el('p', '', el('b', '', '課本句子　'), item.answer));
