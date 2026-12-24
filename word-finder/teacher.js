@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'word-finder-teacher-code';
 const RANGES = [['最近 50 分', '50'], ['今天', 'day'], ['最近 7 天', 'week']];
 const VIEWS = [['看學生', 'seat'], ['看單字', 'word'], ['看時間', 'time'], ['看寫作', 'writing']];
-const FEATURES = [['英翻中', 'english'], ['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
+const FEATURES = [['整個工具', 'tool'], ['英翻中', 'english'], ['Daily Affirmation', 'affirmation'], ['Movie Poster', 'poster']];
 let features = null; // class -> open features, once the server has answered
 let writing = { drafts: [], turns: [] };
 let code = null;

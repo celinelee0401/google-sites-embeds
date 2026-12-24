@@ -3,11 +3,12 @@ let task = 'none'; // the task on the screen last
 let draft = {}; // its draft: always drafts[task]
 let drafts = {};
 let open = [];
+let closed = false; // the teacher closed the whole tool for this class
 let saveTimer = null;
 const dirty = new Set();
 
 function showTab(name) {
-  $('words').hidden = name !== 'words';
+  $('words').hidden = closed || name !== 'words';
   $('task').hidden = name === 'words';
   $('tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.task || 'words') === name)));
   if (name === 'words' || name === task) return;
@@ -43,6 +44,11 @@ function changed() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveDraft, 1200);
 }
+function setClosed(on) {
+  closed = on;
+  $('closed').hidden = !on;
+  $('words').hidden = on || !$('task').hidden;
+}
 function drawTabs() {
   $('tabs').querySelectorAll('[data-task]').forEach((b) => b.remove());
   open.forEach((name) => {
@@ -58,6 +64,7 @@ window.closeTask = () => {
   task = 'none'; draft = {}; drafts = {}; open = []; dirty.clear();
   drawTabs();
   $('task').replaceChildren();
+  setClosed(false);
   showTab('words');
 };
 let asked = null; // the sign-in whose tasks are on the screen
@@ -73,7 +80,7 @@ window.checkTask = async () => {
   const next = Object.keys(RENDER).filter((name) => now.open.includes(name));
   const first = asked !== token;
   asked = token;
-  if (next.join() === open.join()) return;
+  if (next.join() === open.join()) { setClosed(Boolean(now.paused)); return; }
   const current = $('task').hidden ? 'words' : task;
   open.filter((name) => !next.includes(name)).forEach((name) => { delete drafts[name]; dirty.delete(name); if (task === name) task = 'none'; });
   next.filter((name) => !open.includes(name)).forEach((name) => { drafts[name] = now.drafts[name] || {}; });
@@ -81,6 +88,7 @@ window.checkTask = async () => {
   drawTabs();
   // After sign-in the first task shows. Later on, a new tab appears without moving the student away from their work.
   showTab(first && open.length ? open[0] : current === 'words' || open.includes(current) ? current : 'words');
+  setClosed(Boolean(now.paused));
 };
 setInterval(() => { if (me && !document.hidden) checkTask(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });

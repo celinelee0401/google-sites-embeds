@@ -31,14 +31,14 @@ async function getJson(url) {
   return r.json();
 }
 function loadWords() {
-  ready = Promise.all([getJson('curated.json?v=9'), getJson('dict.json?v=9')])
+  ready = Promise.all([getJson('curated.json?v=10'), getJson('dict.json?v=10')])
     .then(([c, d]) => { finder = WordFinder.create(c, d); });
   ready.catch(() => {});
 }
 
 function loadEnglish() {
   if (enReady) return;
-  enReady = Promise.all([getJson('en.json?v=9'), getJson('curated.json?v=9')])
+  enReady = Promise.all([getJson('en.json?v=10'), getJson('curated.json?v=10')])
     .then(([d, c]) => { enFinder = EnglishFinder.create(d, c); });
   enReady.catch(() => { enReady = null; });
 }
@@ -173,6 +173,8 @@ function drawHistory() {
 async function search(raw) {
   checkTime();
   if (!me || !raw.trim()) return;
+  if (asked !== me.token) await checkTask(); // the class may be closed: ask before the first lookup
+  if (!me || closed) return;
   const en = english && isEnglish(raw);
   if (en ? !enFinder : !finder) {
     $('out').replaceChildren(el('p', 'message', '字典載入中，請等一下…'));
@@ -224,6 +226,9 @@ CONFIG.classes.forEach((c) => {
   l.append(i, el('span', '', c));
   $('classes').append(l);
 });
+// The dashboards link here with ?class=801, so the class is already chosen.
+const fromLink = new URLSearchParams(location.search).get('class');
+document.querySelectorAll('input[name=cls]').forEach((i) => { i.checked = i.value === fromLink; });
 const LOGIN_ERROR = {
   401: '座號或 PIN 碼不對，請再試一次。還沒設定過 PIN 碼，請告訴老師。',
   429: '試太多次了，請等 15 分鐘，或請老師協助。',
