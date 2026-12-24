@@ -49,7 +49,7 @@ async function send(name, args, done) {
 }
 const setPoints = (row, n, points) => send('teacher_sentences_mark', { p_id: row.id, p_n: n, p_points: points }, `${row.seat} 號第 ${n} 題已更新。`);
 function pick(row, i) {
-  const s = el('select', '', ...[10, 8, 6, 4, 2, 0].map((p) => { const o = el('option', '', `${p} 分`); o.value = p; return o; }));
+  const s = el('select', '', ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((p) => { const o = el('option', '', `${p} 分`); o.value = p; return o; }));
   s.value = Marks.points(row, i); s.setAttribute('aria-label', `${row.seat} 號第 ${i + 1} 題分數`);
   s.onchange = () => { s.blur(); setPoints(row, i + 1, Number(s.value)); };
   return s;
@@ -81,7 +81,7 @@ function draw() {
     if (!open) return [line];
     const box = el('td', 'detail',
       ...row.items.map((x, i) => el('div', 'one', el('b', '', `${i + 1}`), el('div', '', el('p', '', x.text || '（空白）'),
-        ...(Marks.points(row, i) === 10 && !x.codes.length ? [] : [el('p', 'small', `${x.codes.map((c) => NAMES[c]).join('、')}　→ ${x.corrected}`)]),
+        ...(Marks.points(row, i) === 10 && !x.codes.length ? [] : [el('p', 'small', `${x.codes.map((c) => NAMES[c]).join('、')}${x.parts ? `（語意 ${x.parts.meaning}、文法 ${x.parts.grammar}、書寫 ${x.parts.writing}）` : ''}　→ ${x.corrected}`)]),
         ...(row.ai?.[i] !== undefined && row.ai[i] !== x.text ? [el('p', 'small', `AI 原本認成：${row.ai[i] || '（空白）'}`)] : [])), pick(row, i))),
       el('p', 'small', sheets > 1 ? `這位學生交了 ${sheets} 次，這是第一次的。` : ''),
       button('plain', '這張不算，讓學生重交', () => { if (box.dataset.sure) send('teacher_sentences_void', { p_id: row.id, p_void: true }, `${seat} 號這張已取消。`); else { box.dataset.sure = '1'; box.lastElementChild.textContent = `確定取消 ${seat} 號這張？再按一次`; } }));

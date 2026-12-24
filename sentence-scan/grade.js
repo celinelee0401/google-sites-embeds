@@ -25,11 +25,17 @@ const Grade = (() => {
     return out;
   }
 
+  // 語意 5, 文法 4, 書寫 1. Hidden when the teacher changed the points, because the parts no longer add up.
+  function split(item) {
+    const p = item.parts;
+    return p && p.meaning + p.grammar + p.writing === item.points ? `語意 ${p.meaning}/5　文法 ${p.grammar}/4　書寫 ${p.writing}/1` : '';
+  }
   function card(item, i, row, cut) {
     const good = !item.blank && !item.codes.length;
     const mark = item.blank ? '沒寫' : good ? '✓' : item.codes.join(' ');
     const line = el('p', 'line', ...(item.blank ? ['（沒有寫）'] : parts(item.text, item.errors).map((p) => p.bad ? el('u', '', p.text) : p.text)));
     const li = el('li', good ? 'good' : 'bad', el('div', 'top', el('b', 'no', String(i + 1)), el('span', 'mark', mark), el('span', 'pts', `${item.points} 分`)), ...(cut ? [cut] : []), line);
+    if (!good && split(item)) li.append(el('p', 'split', split(item)));
     if (item.errors.length) li.append(el('ul', 'hints', ...item.errors.map((e) => el('li', '', el('b', '', `${e.code} ${NAMES[e.code]}`), e.hint))));
     if (row.paper !== row.ai) li.append(el('p', 'note', `你改過 AI 認的字。AI 原本認成：${row.ai || '（空白）'}`));
     if (!good) {
