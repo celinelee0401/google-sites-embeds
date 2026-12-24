@@ -1,9 +1,10 @@
 const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/sentence-scan';
 const MAX_SIDE = 3600; // keeps an iPad photo sharp without running out of memory
 const $ = (id) => document.getElementById(id);
+const QUIZ = (location.hash.match(/q=([\w-]+)/) || [])[1] || ''; // with a quiz code the page also grades
 let code = '', photo = null, corners = null, reading = null;
 
-function show(name) { for (const s of ['gate', 'shoot', 'check', 'result']) $(s).hidden = s !== name; }
+function show(name) { for (const s of ['gate', 'shoot', 'check', 'result', 'marks']) $(s).hidden = s !== name; }
 function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
 
 function enter(value) {
@@ -108,8 +109,9 @@ function drawResult() {
   scrollTo(0, 0);
 }
 
+if (QUIZ) { $('title').textContent = document.title = `${QUIZ} 句子測驗`; $('done').textContent = '核對完了，看分數'; }
 let summary = '';
-$('done').onclick = () => {
+$('done').onclick = async () => {
   const rows = [...$('rows').querySelectorAll('textarea')].map((b, i) => ({ paper: b.value, ai: reading.lines[i].text }));
   const s = Score.sheet(rows), pct = s.total ? Math.round(s.right / s.total * 1000) / 10 : 0;
   $('headline').textContent = `AI 認對 ${s.right} / ${s.total} 個字（${pct}%）`;
@@ -117,7 +119,14 @@ $('done').onclick = () => {
   $('wrong').replaceChildren(...s.wrong.map((w) => { const li = document.createElement('li'); li.textContent = `第 ${w.n} 題：紙上寫「${w.paper ?? '（沒有這個字）'}」，AI 認成「${w.ai ?? '（漏掉）'}」`; return li; }));
   summary = [$('headline').textContent, $('detail').textContent, ...[...$('wrong').children].map((n) => n.textContent),
     `模型 ${reading.model}，用量 ${reading.usage.input}＋${reading.usage.output}`, ...rows.map((r, i) => `${i + 1}. 紙上：${r.paper}\n   AI：${r.ai}`)].join('\n');
+  if (QUIZ) {
+    $('done').disabled = true; say('AI 批改中，大約需要 10 到 20 秒…');
+    try { await Grade.run(code, QUIZ, rows, reading.cuts); $('readingText').textContent = summary; show('marks'); say(''); scrollTo(0, 0); }
+    catch (e) { say(ERRORS[e.message] || '沒有連上 AI，請檢查網路，再按一次「看分數」。', true); }
+    $('done').disabled = false;
+    return;
+  }
   $('report').hidden = false; $('report').scrollIntoView({ behavior: 'smooth' });
 };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary); say('已複製，可以貼到對話裡。'); } catch { say('沒有複製成功，請用截圖。', true); } };
-$('next').onclick = () => { photo = corners = reading = null; say(''); show('shoot'); scrollTo(0, 0); };
+$('next').onclick = $('another').onclick = () => { photo = corners = reading = null; say(''); show('shoot'); scrollTo(0, 0); };
