@@ -1,4 +1,5 @@
-// Shows the AI's marks in two steps: first where and what kind of mistake, then (after「我改好了」) the right answer.
+// Shows the AI's marks. In class the student sees only the score. At home: first where and what kind of mistake,
+// then (after「我改好了」) the right answer.
 const Grade = (() => {
   const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/sentence-grade';
   const NAMES = { S: '拼字', V: '動詞', N: '名詞', O: '語序', W: '用錯字', M: '漏字多字', P: '大小寫標點' };
@@ -46,31 +47,33 @@ const Grade = (() => {
     const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, lines: rows.map((r) => r.paper) }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'network');
-    id = auth.id;
-    draw(data, rows, cuts);
-    by('again2').hidden = data.counted !== false;
+    exam(data.score);
+    // With the test code the teacher can look at the home stage right away. Students get no marks here at all.
+    by('toFix').hidden = !data.items;
+    by('toFix').onclick = () => { draw(data, rows, cuts); show('marks'); scrollTo(0, 0); };
   }
+  const exam = (score) => { by('examScore').textContent = score; by('toFix').hidden = true; };
   function draw(data, rows, cuts) {
     const perfect = data.items.every((x) => !x.blank && !x.codes.length);
     by('score').textContent = data.score;
     by('cards').replaceChildren(...data.items.map((x, i) => card(x, i, rows[i], cuts[i])));
     by('fixed').hidden = perfect; by('another').hidden = !perfect;
-    if (perfect) steps('全對，太棒了！把分數抄到紙上，每題的「批改」格打 ✓。');
-    else steps('把分數和每題的記號（✓ 或代碼）抄到紙上。', '看紅線和提示，用藍筆在紙的右邊改寫錯的句子。', '全部改完，再按最下面的「我改好了」看正解。');
+    if (perfect) steps('全對，太棒了！這次不用訂正。');
+    else steps('看紅線和提示，用藍筆在紙的右邊改寫錯的句子。', '全部改完，再按最下面的「我改好了」看正解。');
   }
-  // Shows the last marked sheet again, for example after the page was closed.
+  // The home stage: the sheet the student handed in at school.
   function restore(last) {
     id = last.id;
-    draw(last, last.items.map((x, i) => ({ paper: x.text, ai: last.ai?.[i] ?? x.text })), []);
-    by('again2').hidden = true;
+    draw(last, last.items.map((x) => ({ paper: x.text, ai: x.text })), []);
+    by('another').hidden = true;
     if (last.fixed && !by('fixed').hidden) reveal();
   }
   function reveal() {
     by('cards').querySelectorAll('.answer').forEach((n) => { n.hidden = false; });
-    by('fixed').hidden = true; by('another').hidden = false;
+    by('fixed').hidden = true; by('another').hidden = Boolean(Student.me);
     steps('對照正解和你的藍筆句子。', '還有錯的地方，用紅筆改在同一格。');
     scrollTo({ top: 0, behavior: 'smooth' });
   }
   by('fixed').onclick = () => { reveal(); if (Student.me && id) rpc('student_sentences_fixed', { p_token: Student.me.token, p_id: id }).catch(() => {}); };
-  return { run, restore, parts };
+  return { run, restore, exam, parts };
 })();

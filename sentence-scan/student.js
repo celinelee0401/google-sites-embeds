@@ -4,7 +4,6 @@ const Student = (() => {
   const by = (id) => document.getElementById(id);
   const quiz = QUIZZES[(location.hash.match(/q=([\w-]+)/) || [])[1]] ? location.hash.match(/q=([\w-]+)/)[1] : '';
   const self = { quiz, me: null, start, home, out };
-  let last = null;
   const WRONG = { 401: '座號或 PIN 碼不對，請再試一次。還沒設定過 PIN 碼，請告訴老師。', 429: '試太多次了，請等 15 分鐘，或請老師協助。' };
 
   function keep(me) { self.me = me; try { me ? sessionStorage.setItem(KEY, JSON.stringify(me)) : sessionStorage.removeItem(KEY); } catch {} }
@@ -24,14 +23,13 @@ const Student = (() => {
     let now;
     try { now = await rpc('student_sentences', { p_token: self.me.token, p_quiz: quiz }); }
     catch (e) { if (e.detail?.code === '28000') out('登入時間到了，請再登入一次。'); else { show('closed'); say('沒有連上網路，請再按一次。', true); } return; }
-    last = now.last; say('');
-    by('lastBox').hidden = !last;
-    if (now.open) show('shoot');
-    else if (last) again(); // marked before the teacher closed the quiz: the student can still correct
-    else show('closed');
+    const { stage, last } = now; say('');
+    if (stage === 'fix' && last) { Grade.restore(last); show('marks'); }
+    else if (stage === 'exam' && last) { Grade.exam(last.score); show('scored'); }
+    else if (stage === 'exam') show('shoot');
+    else { by('closedSay').textContent = stage === 'fix' ? '現在是訂正時間，但是沒有你的考卷。請告訴老師。' : '老師現在沒有開放這份測驗。'; show('closed'); }
+    scrollTo(0, 0);
   }
-  function again() { Grade.restore(last); show('marks'); scrollTo(0, 0); }
-  by('last').onclick = again;
   by('retry').onclick = home;
   by('switch').onclick = () => out('');
   by('loginForm').onsubmit = async (e) => {

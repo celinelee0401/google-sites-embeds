@@ -4,12 +4,17 @@ const NAMES = { S: '拼字', V: '動詞', N: '名詞', O: '語序', W: '用錯�
 const QUIZ = (location.hash.match(/q=([\w-]+)/) || [])[1] || Object.keys(QUIZZES)[0];
 const TEST = new URLSearchParams(location.search).has('test');
 const CLASSES = [...QUIZZES[QUIZ].classes, ...(TEST ? ['999'] : [])];
-let code = null, cls = CLASSES[0], data = { open: false, rows: [] }, shown = null, ticket = 0;
+let code = null, cls = CLASSES[0], data = { stage: 'closed', rows: [] }, shown = null, ticket = 0;
 
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
 const button = (cls, text, onclick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onclick; return b; };
 const say = (text, bad) => { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; };
 const table = (head, body) => el('table', '', el('thead', '', el('tr', '', ...head.map((h) => el('th', '', h)))), el('tbody', '', ...body));
+const STAGES = {
+  closed: ['關閉', '學生現在不能拍照，也看不到成績和訂正。'],
+  exam: ['考試中', '學生可以拍照交卷，交完只看到分數，看不到錯在哪裡。'],
+  fix: ['回家訂正', '學生登入會看到自己的紅線和提示，按「我改好了」才看到正解。不能再拍照交卷。'],
+};
 const mark = (item) => (item.blank ? '沒寫' : item.codes.join(' ') || '✓');
 // The teacher's points win: a sentence she lowered must not show a tick, one she raised to 10 must.
 const cell = (row, i) => { const p = Marks.points(row, i), x = row.items[i]; return p === 10 ? '✓' : x.blank || x.codes.length ? mark(x) : `${p} 分`; };
@@ -31,6 +36,14 @@ async function load() {
     return false;
   }
 }
+function setStage(stage) {
+  if (stage === data.stage) return;
+  const others = CLASSES.filter((c) => c !== cls && c !== '999').join('、');
+  // Opening the corrections shows the answers, so it takes a second tap.
+  if (stage === 'fix' && $('stages').dataset.sure !== cls) { $('stages').dataset.sure = cls; $('stageText').textContent = `學生會看到正解。${others} 班也考完了嗎？確定要開放，請再按一次「回家訂正」。`; return; }
+  $('stages').dataset.sure = '';
+  send('teacher_sentences_stage', { p_quiz: QUIZ, p_class: cls, p_stage: stage }, `${cls} 班已改成「${STAGES[stage][0]}」。`);
+}
 async function send(name, args, done) {
   try { await rpc(name, { p_code: code, ...args }); await load(); if (done) say(done); } catch { say('沒有存成功，請再按一次。', true); }
 }
@@ -44,12 +57,14 @@ function pick(row, i) {
 
 function draw() {
   $('tabs').replaceChildren(...CLASSES.map((c) => { const b = button(c === cls ? 'go' : 'plain', `${c} 班`, () => { cls = c; shown = null; $('board').hidden = true; say('讀取中…'); load(); }); b.setAttribute('aria-pressed', c === cls); return b; }));
-  $('openText').textContent = data.open ? `${cls} 班開放作答中` : `${cls} 班目前關閉，學生不能拍照上傳`;
-  $('open').textContent = data.open ? '關閉作答' : '開放作答';
+  $('stages').replaceChildren(...Object.entries(STAGES).map(([key, [name]]) => { const b = button(key === data.stage ? 'go' : 'plain', name, () => setStage(key)); b.setAttribute('aria-pressed', key === data.stage); return b; }));
+  $('stageText').textContent = `${cls} 班：${STAGES[data.stage][1]}`;
+  $('stages').dataset.sure = '';
   const list = Marks.bySeat(data.rows), seats = new Set(list.map((s) => s.seat)), max = Math.max(0, ...seats);
   const none = Array.from({ length: max }, (_, i) => i + 1).filter((n) => !seats.has(n));
+  const todoFix = list.filter(({ row }) => !row.fixed && row.items.some((x) => x.blank || x.codes.length)).map((s) => s.seat);
   const mean = list.length ? Math.round(list.reduce((n, s) => n + Marks.score(s.row), 0) / list.length * 10) / 10 : 0;
-  $('sum').textContent = list.length ? `已交 ${list.length} 人，平均 ${mean} 分。${none.length ? `還沒看到的座號：${none.join('、')}。` : ''}` : '還沒有人交。';
+  $('sum').textContent = list.length ? `已交 ${list.length} 人，平均 ${mean} 分。${none.length ? `還沒看到的座號：${none.join('、')}。` : ''}${data.stage === 'fix' ? (todoFix.length ? `還沒訂正的座號：${todoFix.join('、')}。` : '需要訂正的人都訂正了。') : ''}` : '還沒有人交。';
 
   const todo = list.flatMap(({ row }) => Marks.review(row).map((x) => ({ row, ...x })));
   $('reviewBox').hidden = !todo.length;
@@ -79,7 +94,6 @@ function draw() {
     el('td', '', h.codes.map(([c, k]) => `${NAMES[c]} ${k}`).join('、')), el('td', 'left', h.answer)))) : el('p', 'small', '目前沒有。'));
 }
 
-$('open').onclick = () => send('teacher_sentences_open', { p_quiz: QUIZ, p_class: cls, p_on: !data.open }, data.open ? `${cls} 班已關閉作答。` : `${cls} 班已開放作答。`);
 $('csv').onclick = () => {
   const safe = (v) => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = `'${v}`; return `"${v.replace(/"/g, '""')}"`; };
   const lines = [['班級', '座號', '分數', ...Array.from({ length: 10 }, (_, i) => `第${i + 1}題`), ...Array.from({ length: 10 }, (_, i) => `第${i + 1}題錯誤`), '已訂正'],

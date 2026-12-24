@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>句子測驗成績｜老師頁</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main class="wide">
@@ -18,7 +18,9 @@
   </form>
   <div id="board" hidden>
     <div class="row" id="tabs"></div>
-    <div class="row open"><span id="openText"></span><button type="button" class="go" id="open"></button><button type="button" class="plain" id="csv">下載成績表</button><button type="button" class="link" id="out">登出</button></div>
+    <div class="row" id="stages" role="group" aria-label="開放狀態"></div>
+    <p class="note" id="stageText"></p>
+    <div class="row open"><button type="button" class="plain" id="csv">下載成績表</button><button type="button" class="link" id="out">登出</button></div>
     <p id="sum"></p>
     <section id="reviewBox"><h2>需要你看的句子</h2><p class="small">請對照學生的紙本。同意就按「同意」，要改就選分數。</p><ul id="review"></ul></section>
     <h2>全班成績</h2>
@@ -33,6 +35,6 @@
 <script src="quizzes.js?v=4"></script>
 <script src="score.js?v=1"></script>
 <script src="marks.js?v=4"></script>
-<script src="teacher.js?v=4"></script>
+<script src="teacher.js?v=6"></script>
 </body>
 </html>

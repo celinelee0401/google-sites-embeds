@@ -5,7 +5,7 @@ const QUIZ = (location.hash.match(/q=([\w-]+)/) || [])[1] || ''; // with a quiz 
 const who = () => (Student.me ? { token: Student.me.token, quiz: QUIZ } : { code, quiz: QUIZ });
 let code = '', photo = null, corners = null, reading = null;
 
-function show(name) { for (const s of ['gate', 'login', 'closed', 'shoot', 'check', 'result', 'marks']) $(s).hidden = s !== name; }
+function show(name) { for (const s of ['gate', 'login', 'closed', 'shoot', 'check', 'result', 'scored', 'marks']) $(s).hidden = s !== name; }
 function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
 
 function enter(value) {
@@ -71,7 +71,7 @@ $('again').onclick = $('again3').onclick = () => { say(''); show('shoot'); };
 const ERRORS = {
   code: '測試碼不對，請用老師給的連結重新打開。', not_ready: 'AI 金鑰還沒設定好，請告訴老師。',
   input: '照片格式有問題，請重拍一張。', busy: 'AI 現在很忙，請等一分鐘再試。',
-  signin: '登入時間到了，請再登入一次。', closed: '老師現在沒有開放這份測驗。', limit: '今天拍太多次了，請找老師幫忙。',
+  signin: '登入時間到了，請再登入一次。', closed: '老師現在沒有開放這份測驗。', limit: '今天拍太多次了，請找老師幫忙。', done: '你已經交過了。要重交，請先告訴老師。',
 };
 async function read() {
   $('read').disabled = true;
@@ -121,7 +121,7 @@ $('done').onclick = async () => {
     `模型 ${reading.model}，用量 ${reading.usage.input}＋${reading.usage.output}`, ...rows.map((r, i) => `${i + 1}. 紙上：${r.paper}\n   AI：${r.ai}`)].join('\n');
   if (QUIZ) {
     $('done').disabled = true; say('AI 批改中，大約需要 10 到 20 秒…');
-    try { await Grade.run({ ...who(), id: reading.id }, rows, reading.cuts); $('readingText').textContent = summary; show('marks'); say(''); scrollTo(0, 0); }
+    try { await Grade.run({ ...who(), id: reading.id }, rows, reading.cuts); $('readingText').textContent = summary; show('scored'); say(''); scrollTo(0, 0); }
     catch (e) { say(ERRORS[e.message] || '沒有連上 AI，請檢查網路，再按一次「看分數」。', true); fail(e.message); }
     $('done').disabled = false;
     return;
