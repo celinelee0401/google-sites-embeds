@@ -66,6 +66,7 @@ const Grade = (() => {
     id = last.id;
     draw(last, last.items.map((x) => ({ paper: x.text, ai: x.text })), []);
     by('another').hidden = true;
+    by('reading').hidden = true;
     if (last.fixed && !by('fixed').hidden) reveal();
   }
   function reveal() {
