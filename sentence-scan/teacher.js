@@ -1,7 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const KEY = 'word-finder-teacher-code'; // same password as the word finder, so one sign-in is enough
 const NAMES = { S: '拼字', V: '動詞', N: '名詞', O: '語序', W: '用錯字', M: '漏字多字', P: '大小寫標點' };
-const QUIZ = (location.hash.match(/q=([\w-]+)/) || [])[1] || Object.keys(QUIZZES)[0];
+// The link decides, then the test this browser showed last.
+const LAST = 'sentence-scan-quiz';
+let last = null; try { last = localStorage.getItem(LAST); } catch {}
+const QUIZ = [(location.hash.match(/q=([\w-]+)/) || [])[1], last].find((q) => Object.hasOwn(QUIZZES, q ?? '')) || Object.keys(QUIZZES)[0];
 const TEST = new URLSearchParams(location.search).has('test');
 const CLASSES = [...QUIZZES[QUIZ].classes, ...(TEST ? ['999'] : [])];
 let code = null, cls = CLASSES[0], data = { stage: 'closed', rows: [] }, shown = null, ticket = 0;
@@ -113,6 +116,9 @@ $('csv').onclick = () => {
 $('out').onclick = () => signOut('');
 $('gate').onsubmit = async (e) => { e.preventDefault(); code = $('code').value.trim(); if (code && await load()) { try { localStorage.setItem(KEY, code); } catch {} } };
 setInterval(() => { if (code && !document.hidden && !shown && document.activeElement?.tagName !== 'SELECT') load(); }, 15000);
+$('quiz').replaceChildren(...Object.entries(QUIZZES).map(([key, { title }]) => { const o = el('option', '', title); o.value = key; return o; }));
+$('quiz').value = QUIZ;
+$('quiz').onchange = () => { try { localStorage.setItem(LAST, $('quiz').value); } catch {} location.hash = `q=${$('quiz').value}`; location.reload(); };
 document.querySelector('h1').textContent = `${QUIZZES[QUIZ].title}　成績`;
 try { code = localStorage.getItem(KEY); } catch {}
 if (code) load(); else $('gate').hidden = false;

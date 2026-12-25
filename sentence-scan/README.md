@@ -8,13 +8,13 @@
 - `demo.js`、`demo.css`、`how.html`：25 秒訂正教學動畫，學生第一次訂正時自動播放；`how.html` 可以投影。字型 Patrick Hand（SIL OFL）。
 - `student.js`：學生用自我訂正中心的 PIN 登入（和查詞小幫手共用 `student-login`）。
 - `app.js`：學生頁流程。
-- `quizzes.js`：測驗代號、標題、班級。
+- `quizzes.js`：測驗代號、標題、班級。八下考試本 12 回是 `B4-U1-D`（Dialogue）到 `B4-U6-R`（Reading），題目在 `sentence-grade` 的 `b4.js`。
 - `teacher.html`、`teacher.js`、`marks.js`：老師頁（密碼和查詞小幫手同一組）、算分規則。
 
 連結：
 
 - 學生：`#q=B3-U6-D`，可加 `?class=801`。要 PIN。老師頁每班有三種狀態：關閉（預設）、考試中（拍照，只看分數）、回家訂正（看提示，紅線和提示同一個號碼 → 藍筆改 → 拍右邊 → AI 檢查 → 看正解）。
-- 老師：`teacher.html`；加 `?test` 會多出 999 測試班。
+- 老師：`teacher.html`，最上面選哪一回；加 `?test` 會多出 999 測試班。
 - 試用，不登入、不存資料：`#k=測試碼&q=B3-U6-D`；只測認字：`#k=測試碼`。
 
 AI 認字用 Supabase Edge Function `sentence-scan`（認字時不給它看題目或答案），批改用 `sentence-grade`（題目和計分規則在它的 `grader.js`）。
