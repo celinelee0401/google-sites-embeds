@@ -54,7 +54,7 @@ const Grade = (() => {
   function card(item, n, fix, cut) {
     const good = !todo.includes(n);
     const mark = item.blank ? '沒寫' : good ? '✓' : item.errors.length ? `改 ${item.errors.length} 個地方` : '再看一次';
-    const li = el('li', good ? 'good' : 'bad', el('div', 'top', el('b', 'no', String(n)), el('span', 'mark', mark), el('span', 'pts', `${item.points} 分`)), ...(cut ? [cut] : []),
+    const li = el('li', good ? 'good' : 'bad', el('div', 'top', el('b', 'no', String(n)), el('span', 'mark', mark), el('span', 'pts', `${item.points} 分`)), ...(cut ? [cut] : []), ...(item.zh ? [el('p', 'zh', item.zh)] : []),
       written('', '', item.text, item.errors, !fix || Boolean(fix.blank)));
     if (good) return li;
     if (split(item)) li.append(el('p', 'split', split(item)));

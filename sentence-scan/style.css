@@ -44,6 +44,8 @@ textarea { display:block; resize:none; line-height:1.4; overflow:hidden; }
 .bad .mark { color:var(--stop); }
 .pts { color:var(--soft); }
 #cards canvas { display:block; width:100%; border:1px solid var(--line); }
+.zh { font-size:19px; margin:8px 0 0; }
+.zh + .line { margin-top:2px; }
 .line { font-size:22px; margin:10px 0 4px; overflow-wrap:anywhere; }
 .line:has(u) { line-height:2; }
 .line u { text-decoration:none; --l:linear-gradient(var(--stop),var(--stop)); --none:linear-gradient(transparent,transparent); --a:var(--none); --b:var(--none); --c:var(--none);
