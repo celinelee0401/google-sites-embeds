@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>手寫句子辨識測試</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="demo.css?v=1">
 </head>
 <body>
 <main>
@@ -35,12 +36,14 @@
   </section>
 
   <section id="shoot" hidden>
-    <p class="say">把整張紙拍進去，四個角的 <b>■</b> 都要看得到。</p>
+    <p class="say" id="shootSay">把整張紙拍進去，四個角的 <b>■</b> 都要看得到。</p>
+    <p class="say" id="shootFix" hidden>拍紙的<b>右邊</b>（藍筆寫的那一半），四個 <b>■</b> 都要看得到。</p>
     <div class="row">
       <label class="go file">拍照<input id="camera" type="file" accept="image/*" capture="environment"></label>
       <label class="plain file">從相簿選<input id="album" type="file" accept="image/*"></label>
     </div>
-    <p class="small">照片留在這台 iPad。只有 10 格答案會送去給 AI 認字，照片不會存起來。</p>
+    <p class="small">照片不會存起來。只有 10 格答案會送去給 AI 認字。</p>
+    <div class="row"><button class="plain" id="toHints" hidden>回去看提示</button></div>
   </section>
 
   <section id="check" hidden>
@@ -67,12 +70,15 @@
     <div class="row"><button class="go" id="toFix" hidden>試看回家訂正的畫面</button></div>
   </section>
 
+  <section id="demo" hidden></section>
+
   <section id="marks" hidden>
     <p class="score"><b id="score"></b> 分<small>（暫定，老師確認後才算）</small></p>
     <p class="small">每題 10 分：語意 5、文法 4、書寫 1。錯一個地方扣 1 分，同一個錯只扣一次。</p>
     <ol class="steps" id="steps"></ol>
+    <div class="row"><button class="plain" id="howto">看動畫：怎麼訂正</button></div>
     <ol id="cards"></ol>
-    <div class="row"><button class="go" id="fixed">我改好了</button><button class="go" id="another" hidden>拍下一張</button></div>
+    <div class="row"><button class="go" id="fixed">我改好了，拍右邊</button><button class="go" id="another" hidden>拍下一張</button></div>
     <details id="reading"><summary>AI 認字紀錄（老師用）</summary><p id="readingText"></p></details>
   </section>
 
@@ -80,10 +86,11 @@
 </main>
 <script src="../word-finder/config.js?v=10"></script>
 <script src="quizzes.js?v=6"></script>
-<script src="scan.js?v=6"></script>
+<script src="scan.js?v=7"></script>
 <script src="score.js?v=1"></script>
-<script src="grade.js?v=8"></script>
-<script src="student.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="demo.js?v=1"></script>
+<script src="grade.js?v=9"></script>
+<script src="student.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

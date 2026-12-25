@@ -61,7 +61,9 @@ const Scan = (() => {
 
   // Every believable set of four squares, best first.
   function cornerSets(squares) {
-    const best = (f) => [...squares].sort((a, b) => f(b) - f(a)).slice(0, 7);
+    // The outermost squares, and the largest ones: with both halves in the photo, a corner can be in the middle.
+    const large = [...squares].sort((a, b) => b.size - a.size).slice(0, 10);
+    const best = (f) => [...new Set([...[...squares].sort((a, b) => f(b) - f(a)).slice(0, 7), ...large])];
     const TL = best((p) => -p.x - p.y), TR = best((p) => p.x - p.y), BR = best((p) => p.x + p.y), BL = best((p) => p.y - p.x);
     const sets = new Map();
     for (const a of TL) for (const b of TR) for (const c of BR) for (const d of BL) {
@@ -80,7 +82,7 @@ const Scan = (() => {
       const s = area / spread / (1 + Math.abs(ratio - SHEET.ratio));
       sets.set([a, b, c, d], s);
     }
-    return [...sets].sort((p, q) => q[1] - p[1]).slice(0, 60).map(([set]) => set);
+    return [...sets].sort((p, q) => q[1] - p[1]).slice(0, 160).map(([set]) => set);
   }
 
   // How much of the eleven printed lines shows up if these four squares are the right ones.
@@ -102,8 +104,22 @@ const Scan = (() => {
     return total / (SHEET.rows + 1);
   }
 
+  // A square of the other half gives the same lines but the wrong shape, so the shape counts too.
+  const tall = ([a, b, c, d]) => (dist(a, d) + dist(b, c)) / (dist(a, b) + dist(d, c));
+
+  // The sheet has a table on each half (left: the test, right: the corrections). When a photo shows both,
+  // this keeps the one on the asked side, seen from the way the page is turned.
+  function onSide(sets, side) {
+    const top = Math.max(...sets.map((s) => s.score));
+    const list = sets.filter((s) => s.score > top - 0.15), [a, b] = [...list].sort((p, q) => q.score - p.score)[0].q;
+    const wide = dist(a, b), ux = (b.x - a.x) / wide, uy = (b.y - a.y) / wide, sign = side === 'right' ? 1 : -1;
+    const far = ({ q }) => sign * q.reduce((n, p) => n + (p.x * ux + p.y * uy) / 4, 0);
+    const most = Math.max(...list.map(far));
+    return list.filter((s) => far(s) > most - wide / 2).sort((p, q) => q.score - p.score)[0].q;
+  }
+
   // Corners in photo pixels, clockwise from the top left of the sheet, or null.
-  function findCorners(photo) {
+  function findCorners(photo, side = 'left') {
     const k = Math.min(1, 1500 / Math.max(photo.width, photo.height));
     const c = document.createElement('canvas');
     c.width = Math.round(photo.width * k); c.height = Math.round(photo.height * k);
@@ -111,14 +127,14 @@ const Scan = (() => {
     const im = gray(c);
     const mask = darkMask(im, Math.round(Math.max(c.width, c.height) * 0.03), 0.72);
     const thin = darkMask(im, 8, 0.93);
-    let win = null, most = 0.6;
+    const good = [];
     for (const set of cornerSets(solidSquares(mask, im.w, im.h))) {
       const wide = dist(set[0], set[1]) + dist(set[3], set[2]) > dist(set[0], set[3]) + dist(set[1], set[2]);
       const up = wide ? [set[3], set[0], set[1], set[2]] : set, down = [up[2], up[3], up[0], up[1]];
       // The gap above the table is wider than the gap below it, so an upside-down sheet scores lower.
-      for (const q of [up, down]) { const s = lineScore(thin, im.w, im.h, q); if (s > most) { most = s; win = q; } }
+      for (const q of [up, down]) { const score = lineScore(thin, im.w, im.h, q); if (score > 0.6) good.push({ q, score: score - Math.abs(Math.log(tall(q) / SHEET.ratio)) / 2 }); }
     }
-    return win && win.map((p) => ({ x: (p.x + 0.5) / k, y: (p.y + 0.5) / k }));
+    return good.length ? onSide(good, side).map((p) => ({ x: (p.x + 0.5) / k, y: (p.y + 0.5) / k })) : null;
   }
 
   // Homography that takes the output page back to the photo.

@@ -23,6 +23,14 @@ const Marks = (() => {
     for (const r of rows) { if (!seats.has(r.seat)) seats.set(r.seat, { seat: r.seat, row: null, sheets: 0 }); const s = seats.get(r.seat); if (!r.void) { s.sheets++; s.row ??= r; } }
     return [...seats.values()].filter((s) => s.row).sort((a, b) => a.seat - b.seat);
   }
+  // The blue-pen corrections: 'free' nothing was wrong, 'todo' no photo yet, 'left' still wrong sentences, 'ok' all right now.
+  function fixing(row) {
+    const todo = row.items.flatMap((_, i) => (points(row, i) < 10 ? [i + 1] : []));
+    if (!todo.length) return { state: 'free', left: [] };
+    if (!row.fixed) return { state: 'todo', left: todo };
+    const left = (row.fix?.items ?? []).filter((x) => !x.ok).map((x) => x.n);
+    return { state: left.length ? 'left' : 'ok', left };
+  }
   function hard(list) {
     return Array.from({ length: list[0]?.row.items.length ?? 0 }, (_, i) => {
       const codes = {}; let wrong = 0;
@@ -30,6 +38,6 @@ const Marks = (() => {
       return { n: i + 1, wrong, answer: list[0].row.items[i].answer, codes: Object.entries(codes).sort((a, b) => b[1] - a[1]) };
     }).filter((x) => x.wrong).sort((a, b) => b.wrong - a.wrong);
   }
-  return { points, score, helped, review, bySeat, hard };
+  return { points, score, helped, review, bySeat, hard, fixing };
 })();
 if (typeof module !== 'undefined') module.exports = Marks;

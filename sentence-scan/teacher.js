@@ -13,11 +13,14 @@ const table = (head, body) => el('table', '', el('thead', '', el('tr', '', ...he
 const STAGES = {
   closed: ['關閉', '學生現在不能拍照，也看不到成績和訂正。'],
   exam: ['考試中', '學生可以拍照交卷，交完只看到分數，看不到錯在哪裡。'],
-  fix: ['回家訂正', '學生登入會看到自己的紅線和提示，按「我改好了」才看到正解。不能再拍照交卷。'],
+  fix: ['回家訂正', '學生登入會看到紅線和提示，用藍筆改好、拍右邊，AI 檢查後才看到正解。考試分數不會變。'],
 };
 const mark = (item) => (item.blank ? '沒寫' : item.codes.join(' ') || '✓');
 // The teacher's points win: a sentence she lowered must not show a tick, one she raised to 10 must.
 const cell = (row, i) => { const p = Marks.points(row, i), x = row.items[i]; return p === 10 ? '✓' : x.blank || x.codes.length ? mark(x) : `${p} 分`; };
+
+const FIX = { free: () => '免', todo: () => '', left: (n) => `差 ${n} 句`, ok: () => '✓' };
+const fixLine = (row, n) => { const x = row.fix?.items?.find((y) => y.n === n); return x ? [el('p', `small ${x.ok ? 'ok' : 'no2'}`, `${x.ok ? '✓' : '✗'} 訂正：${x.text || '（沒有寫）'}`)] : []; };
 
 function signOut(text) {
   code = null; try { localStorage.removeItem(KEY); } catch {}
@@ -62,9 +65,14 @@ function draw() {
   $('stages').dataset.sure = '';
   const list = Marks.bySeat(data.rows), seats = new Set(list.map((s) => s.seat)), max = Math.max(0, ...seats);
   const none = Array.from({ length: max }, (_, i) => i + 1).filter((n) => !seats.has(n));
-  const todoFix = list.filter(({ row }) => !row.fixed && row.items.some((x) => x.blank || x.codes.length)).map((s) => s.seat);
+  const fix = list.map(({ seat, row }) => ({ seat, ...Marks.fixing(row) })), of = (state) => fix.filter((f) => f.state === state);
   const mean = list.length ? Math.round(list.reduce((n, s) => n + Marks.score(s.row), 0) / list.length * 10) / 10 : 0;
-  $('sum').textContent = list.length ? `已交 ${list.length} 人，平均 ${mean} 分。${none.length ? `還沒看到的座號：${none.join('、')}。` : ''}${data.stage === 'fix' ? (todoFix.length ? `還沒訂正的座號：${todoFix.join('、')}。` : '需要訂正的人都訂正了。') : ''}` : '還沒有人交。';
+  $('sum').textContent = list.length ? `已交 ${list.length} 人，平均 ${mean} 分。${none.length ? `還沒看到的座號：${none.join('、')}。` : ''}` : '還沒有人交。';
+
+  const names = (l, show = (f) => f.seat) => l.map(show).join('、') || '沒有';
+  $('fixSum').hidden = !list.length || (data.stage !== 'fix' && !list.some((s) => s.row.fixed));
+  $('fixSum').replaceChildren(el('h2', '', '回家訂正'), el('p', of('todo').length ? 'late' : '', el('b', '', '還沒交　'), names(of('todo'))),
+    el('p', '', el('b', '', '還有錯　'), names(of('left'), (f) => `${f.seat}（第 ${f.left.join('、')} 題）`)), el('p', '', el('b', '', '全部改對　'), names(of('ok'))));
 
   const todo = list.flatMap(({ row }) => Marks.review(row).map((x) => ({ row, ...x })));
   $('reviewBox').hidden = !todo.length;
@@ -77,11 +85,12 @@ function draw() {
     const open = shown === seat, name = button('link', String(seat), () => { shown = open ? null : seat; draw(); });
     name.setAttribute('aria-expanded', open);
     const line = el('tr', '', el('td', '', name), el('td', 'total', String(Marks.score(row))),
-      ...row.items.map((_, i) => el('td', Marks.points(row, i) === 10 ? 'ok' : 'no2', cell(row, i))), el('td', '', row.fixed ? '✓' : ''));
+      ...row.items.map((_, i) => el('td', Marks.points(row, i) === 10 ? 'ok' : 'no2', cell(row, i))), el('td', '', FIX[Marks.fixing(row).state](Marks.fixing(row).left.length)));
     if (!open) return [line];
     const box = el('td', 'detail',
       ...row.items.map((x, i) => el('div', 'one', el('b', '', `${i + 1}`), el('div', '', el('p', '', x.text || '（空白）'),
         ...(Marks.points(row, i) === 10 && !x.codes.length ? [] : [el('p', 'small', `${x.codes.map((c) => NAMES[c]).join('、')}${x.parts ? `（語意 ${x.parts.meaning}、文法 ${x.parts.grammar}、書寫 ${x.parts.writing}）` : ''}　→ ${x.corrected}`)]),
+        ...fixLine(row, i + 1),
         ...(row.ai?.[i] !== undefined && row.ai[i] !== x.text ? [el('p', 'small', `AI 原本認成：${row.ai[i] || '（空白）'}`)] : [])), pick(row, i))),
       el('p', 'small', sheets > 1 ? `這位學生交了 ${sheets} 次，這是第一次的。` : ''),
       button('plain', '這張不算，讓學生重交', () => { if (box.dataset.sure) send('teacher_sentences_void', { p_id: row.id, p_void: true }, `${seat} 號這張已取消。`); else { box.dataset.sure = '1'; box.lastElementChild.textContent = `確定取消 ${seat} 號這張？再按一次`; } }));
@@ -96,8 +105,8 @@ function draw() {
 
 $('csv').onclick = () => {
   const safe = (v) => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = `'${v}`; return `"${v.replace(/"/g, '""')}"`; };
-  const lines = [['班級', '座號', '分數', ...Array.from({ length: 10 }, (_, i) => `第${i + 1}題`), ...Array.from({ length: 10 }, (_, i) => `第${i + 1}題錯誤`), '已訂正'],
-    ...Marks.bySeat(data.rows).map(({ seat, row }) => [cls, seat, Marks.score(row), ...row.items.map((_, i) => Marks.points(row, i)), ...row.items.map((_, i) => cell(row, i)), row.fixed ? '是' : '否'])];
+  const lines = [['班級', '座號', '分數', ...Array.from({ length: 10 }, (_, i) => `第${i + 1}題`), ...Array.from({ length: 10 }, (_, i) => `第${i + 1}題錯誤`), '回家訂正'],
+    ...Marks.bySeat(data.rows).map(({ seat, row }) => [cls, seat, Marks.score(row), ...row.items.map((_, i) => Marks.points(row, i)), ...row.items.map((_, i) => cell(row, i)), ({ free: '不用訂正', todo: '還沒交', ok: '全部改對', left: `還有錯：第 ${Marks.fixing(row).left.join('、')} 題` })[Marks.fixing(row).state]])];
   const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.map(safe).join(',')).join('\r\n')], { type: 'text/csv' }));
   a.download = `${QUIZ}_${cls}_成績.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };

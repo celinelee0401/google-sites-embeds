@@ -50,11 +50,16 @@ textarea { display:block; resize:none; line-height:1.4; overflow:hidden; }
 .hints { list-style:none; margin:6px 0; padding:0; font-size:19px; }
 .hints b { color:var(--stop); margin-right:.7em; }
 .note { margin:6px 0 0; padding:4px 10px; font-size:16px; background:#fff6d6; border-radius:6px; }
+.fix { padding:10px 14px; border-radius:8px; }
+.fix.yes { background:#edf7f0; } .fix.no { background:#fdf1f0; }
+.fix .tag { margin-right:.7em; font-size:19px; }
+.fix.yes .tag { color:#1d6b3f; } .fix.no .tag { color:var(--stop); }
 .answer { margin-top:10px; padding:10px 14px; background:#edf7f0; border-radius:8px; }
 .answer p { margin:0 0 4px; font-size:20px; }
 .answer ul { margin:4px 0 0; padding-left:1.2em; }
 #reading { margin-top:32px; color:var(--soft); font-size:15px; }
 #reading p { white-space:pre-wrap; }
+a.link { display:inline-flex; align-items:center; }
 .link { background:none; border:0; padding:0 8px; min-height:44px; color:var(--go); text-decoration:underline; font-weight:400; }
 #classes { display:flex; flex-wrap:wrap; gap:10px; border:0; padding:0; margin:0 0 14px; }
 #classes legend { padding:0 0 6px; }
@@ -83,3 +88,5 @@ td.detail { text-align:left; white-space:normal; background:#f7f9fb; padding:12p
 #review p { margin:0; }
 select { font:inherit; min-height:44px; padding:6px 10px; border:2px solid var(--line); border-radius:8px; background:#fff; color:inherit; }
 .wide #status:not(:empty) { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: #fff; }
+#fixSum p { margin:4px 0; } #fixSum .late { color:var(--stop); }
+p.ok { color:#1d6b3f; } p.no2 { color:var(--stop); }

@@ -16,15 +16,15 @@ const Student = (() => {
     }));
     if (me && Date.now() < me.until) { keep(me); home(); } else out('');
   }
-  function out(text) { keep(null); by('who').hidden = true; by('seat').value = by('pin').value = ''; show('login'); say(text, true); }
+  function out(text) { keep(null); fixing = null; shootText(); by('who').hidden = true; by('seat').value = by('pin').value = ''; show('login'); say(text, true); }
   async function home() {
     by('who').hidden = false; by('who').firstElementChild.textContent = `${self.me.cls} 班 ${self.me.seat} 號`;
     say('讀取中…');
     let now;
     try { now = await rpc('student_sentences', { p_token: self.me.token, p_quiz: quiz }); }
     catch (e) { if (e.detail?.code === '28000') out('登入時間到了，請再登入一次。'); else { show('closed'); say('沒有連上網路，請再按一次。', true); } return; }
-    const { stage, last } = now; say('');
-    if (stage === 'fix' && last) { Grade.restore(last); show('marks'); }
+    const { stage, last } = now; fixing = null; shootText(); say('');
+    if (stage === 'fix' && last) { show('marks'); Grade.restore(last); }
     else if (stage === 'exam' && last) { Grade.exam(last.score); show('scored'); }
     else if (stage === 'exam') show('shoot');
     else { by('closedSay').textContent = stage === 'fix' ? '現在是訂正時間，但是沒有你的考卷。請告訴老師。' : '老師現在沒有開放這份測驗。'; show('closed'); }
