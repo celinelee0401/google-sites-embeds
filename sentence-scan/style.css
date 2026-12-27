@@ -100,3 +100,5 @@ select { font:inherit; min-height:44px; padding:6px 10px; border:2px solid var(-
 .wide #status:not(:empty) { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: #fff; }
 #fixSum p { margin:4px 0; } #fixSum .late { color:var(--stop); }
 p.ok { color:#1d6b3f; } p.no2 { color:var(--stop); }
+main.film { max-width:1280px; }
+.film video { display:block; width:100%; max-height:76vh; background:#17242e; margin-bottom:20px; }

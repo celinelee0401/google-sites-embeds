@@ -6,6 +6,7 @@
 - `score.js`：比對「紙上寫的」和「AI 認出的」，算出認對的字數。
 - `grade.js`：顯示 AI 批改。考試只給分數；回家先給紅底線、代碼和提示，拍了藍筆訂正（紙的右半邊）才顯示正解。
 - `demo.js`、`demo.css`、`how.html`：25 秒訂正教學動畫，學生第一次訂正時自動播放；`how.html` 可以投影。字型 Patrick Hand（SIL OFL）。
+- `exam.html`、`exam-flow.mp4`：約 1.5 分鐘的考試流程影片（字幕、旁白，句子是範例，不是考題），登入頁和老師頁都有連結。
 - `student.js`：學生用自我訂正中心的 PIN 登入（和查詞小幫手共用 `student-login`）。
 - `app.js`：學生頁流程。
 - `quizzes.js`：測驗代號、標題、班級。八下考試本 12 回是 `B4-U1-D`（Dialogue）到 `B4-U6-R`（Reading），題目在 `sentence-grade` 的 `b4.js`。
