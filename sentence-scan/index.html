@@ -12,7 +12,7 @@
 <body>
 <main>
   <h1 id="title">手寫句子辨識測試</h1>
-  <p id="who" hidden><b></b> <button type="button" class="link" id="switch">換人</button></p>
+  <p id="who" hidden><b></b> <button type="button" class="link" id="switch">換人</button> <button type="button" class="link" id="other" hidden>換一回</button></p>
 
   <section id="gate" hidden>
     <p>請用老師給的完整連結打開這一頁，或在這裡輸入測試碼。</p>
@@ -28,6 +28,11 @@
       <button class="go" id="enter">登入</button>
     </form>
     <p class="small">老師會看到你的座號、寫的句子和分數。這裡不會存你的姓名和照片。</p>
+  </section>
+
+  <section id="choose" hidden>
+    <p class="say">老師開放了這幾回，請選一回。</p>
+    <div class="row" id="list"></div>
   </section>
 
   <section id="closed" hidden>
@@ -85,12 +90,12 @@
   <p id="status" role="status" aria-live="polite"></p>
 </main>
 <script src="../word-finder/config.js?v=10"></script>
-<script src="quizzes.js?v=7"></script>
+<script src="quizzes.js?v=8"></script>
 <script src="scan.js?v=7"></script>
 <script src="score.js?v=1"></script>
 <script src="demo.js?v=2"></script>
 <script src="grade.js?v=11"></script>
-<script src="student.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="student.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

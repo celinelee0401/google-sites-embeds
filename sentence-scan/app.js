@@ -1,12 +1,12 @@
 const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/sentence-scan';
 const MAX_SIDE = 3600; // keeps an iPad photo sharp without running out of memory
 const $ = (id) => document.getElementById(id);
-const QUIZ = (location.hash.match(/q=([\w-]+)/) || [])[1] || ''; // with a quiz code the page also grades
+let QUIZ = Student.quiz; // with a quiz the page also grades
 const who = () => (Student.me ? { token: Student.me.token, quiz: QUIZ } : { code, quiz: QUIZ });
 let code = '', photo = null, corners = null, reading = null;
 let fixing = null; // { id, todo, before } while the student sends the blue-pen corrections
 
-function show(name) { for (const s of ['gate', 'login', 'closed', 'shoot', 'check', 'result', 'scored', 'demo', 'marks']) $(s).hidden = s !== name; }
+function show(name) { for (const s of ['gate', 'login', 'choose', 'closed', 'shoot', 'check', 'result', 'scored', 'demo', 'marks']) $(s).hidden = s !== name; }
 function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
 
 function enter(value) {
@@ -14,6 +14,8 @@ function enter(value) {
   try { if (code) sessionStorage.setItem('scan-code', code); } catch {}
   show(code ? 'shoot' : 'gate');
 }
+function setQuiz(key, title = QUIZZES[key].title) { QUIZ = Student.quiz = key; $('title').textContent = document.title = title; }
+if (QUIZ) setQuiz(QUIZ, Student.title);
 const fail = (word) => { if (word === 'signin') Student.out('登入時間到了，請再登入一次。'); else if (word === 'closed') show('closed'); };
 {
   const fromLink = decodeURIComponent((location.hash.match(/k=([^&]+)/) || [])[1] || '');
@@ -128,7 +130,6 @@ function drawResult() {
   scrollTo(0, 0);
 }
 
-if (QUIZ) { $('title').textContent = document.title = QUIZZES[QUIZ]?.title || `${QUIZ} 句子測驗`; }
 let summary = '';
 async function doneFix() {
   const boxes = [...$('rows').querySelectorAll('textarea')], empty = boxes.filter((b) => !b.value.trim()).map((b) => b.dataset.n);
