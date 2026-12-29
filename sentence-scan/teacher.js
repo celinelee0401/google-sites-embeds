@@ -81,7 +81,7 @@ function draw() {
   $('reviewBox').hidden = !todo.length;
   $('review').replaceChildren(...todo.map(({ row, n, item, ai, why }) => el('li', '',
     el('p', 'line', el('b', '', `${row.seat} 號第 ${n} 題　`), item.text || '（空白）'),
-    el('p', 'small', why === 'changed' ? `學生改過 AI 認的字，AI 原本認成「${ai || '空白'}」。請看紙上寫的是哪一個。` : `AI 不太確定。它給 ${item.points} 分（${mark(item)}），改成：${item.corrected}`),
+    el('p', 'small', why === 'changed' ? `學生改過 AI 認的字，AI 原本認成「${ai || '空白'}」。請看紙上寫的是哪一個。` : `AI 批改兩次，分數差很多。先給 ${item.points} 分（${mark(item)}），改成：${item.corrected}`),
     el('div', 'row', button('go', `同意 ${item.points} 分`, () => setPoints(row, n, null)), pick(row, n - 1)))));
 
   $('table').replaceChildren(list.length ? table(['座號', '分數', ...Array.from({ length: 10 }, (_, i) => String(i + 1)), '訂正'], list.flatMap(({ seat, row, sheets }) => {
@@ -92,7 +92,7 @@ function draw() {
     if (!open) return [line];
     const box = el('td', 'detail',
       ...row.items.map((x, i) => el('div', 'one', el('b', '', `${i + 1}`), el('div', '', el('p', '', x.text || '（空白）'),
-        ...(Marks.points(row, i) === 10 && !x.codes.length ? [] : [el('p', 'small', `${x.codes.map((c) => NAMES[c]).join('、')}${x.parts ? `（語意 ${x.parts.meaning}、文法 ${x.parts.grammar}、書寫 ${x.parts.writing}）` : ''}　→ ${x.corrected}`)]),
+        ...(Marks.points(row, i) === 10 && !x.codes.length ? [] : [el('p', 'small', `${x.codes.map((c) => NAMES[c]).join('、')}${x.parts ? `（語意 ${x.parts.meaning}、文法 ${x.parts.grammar}、書寫 ${x.parts.writing}）` : ''}${x.lost ? '整句意思沒有傳達，最多 2 分' : ''}　→ ${x.corrected}`)]),
         ...fixLine(row, i + 1),
         ...(row.ai?.[i] !== undefined && row.ai[i] !== x.text ? [el('p', 'small', `AI 原本認成：${row.ai[i] || '（空白）'}`)] : [])), pick(row, i))),
       el('p', 'small', sheets > 1 ? `這位學生交了 ${sheets} 次，這是第一次的。` : ''),

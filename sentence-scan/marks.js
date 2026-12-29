@@ -1,6 +1,7 @@
 // Works out the class table from the saved sheets. No page code here, so it can be tested on its own.
 const Marks = (() => {
-  const words = (typeof module !== 'undefined' ? require('./score.js') : Score).words;
+  // Letters and digits only: a changed comma or capital is not something the teacher has to check on paper.
+  const words = (s) => String(s || '').toLowerCase().replace(/[‘’`´]/g, "'").match(/[a-z0-9]+(?:'[a-z]+)?/g) || [];
   const mine = (row, n) => row.teacher?.[n];
   const seen = (row, n) => row.teacher && String(n) in row.teacher;
   // The teacher's points win over the AI's. null means the teacher agreed with the AI.
