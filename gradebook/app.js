@@ -1,5 +1,5 @@
 'use strict';
-// Scores and names come only after sign-in, from the edge function "gradebook" (Supabase nwgmaejtmsktdxatlsei). Trial: only one column can be written, and the server decides which.
+// Scores and names come only after sign-in, from the edge function "gradebook" (Supabase nwgmaejtmsktdxatlsei). The server works every score out again before it writes.
 const API = 'https://nwgmaejtmsktdxatlsei.supabase.co/functions/v1/gradebook', KEY = 'gradebook-token';
 const CLASSES = ['801', '816', '905', '912'], STATES = { ready: '可以登記', new: '有新分數', check: '請核對', done: '已登記' };
 const $ = (id) => document.getElementById(id);
@@ -95,31 +95,46 @@ async function look() {
       el('p', { className: 'note', textContent: `已相同 ${n('same')} 筆・沒有成績 ${n('no-score')} 筆` }), ...notes(out.notes),
       el('div', { className: 'box' }, el('table', {}, el('thead', {}, el('tr', {}, ...['座號', '姓名', '成績表現在', '新分數', ...(detail ? ['明細'] : []), '說明'].map((t) => el('th', { textContent: t })))),
         el('tbody', {}, ...out.plan.map((x) => el('tr', {}, td(x.seat), td(x.name || '—'), td(x.current || '空白'), td(x.score ?? '—', 'n'), ...(detail ? [td(x.detail, 'mute')] : []), td((x.zero && x.status !== 'no-score' ? '沒有紀錄（算 0 分）・' : '') + TEXT[x.status], LOOK[x.status])))))),
-      ...(now.row && now.row.id === data.trial ? [writeBox({ classCode, period: data.period, column, header, request }, out.plan.filter((x) => x.status === 'write').map(({ seat, score }) => ({ seat, score })), () => my === turn)]
-        : [el('p', { className: 'note', textContent: '這一筆目前只能預覽，還不能寫入。' })]));
+      writeBox({ classCode, period: data.period, column, header, request }, out.plan, () => my === turn));
   } catch (e) { if (my === turn) box.replaceChildren(el('p', { className: 'bad', textContent: e.message })); }
 }
 
 // Two presses to write. The server works the scores out again and stops if they are not the ones shown here.
-function writeBox(target, seen, current) {
-  const box = el('div', { className: 'write' }), n = seen.length;
-  if (!n) { box.append(el('p', { className: 'note', textContent: '沒有空白格要寫入。' })); return box; }
-  const ask = () => box.replaceChildren(el('button', { type: 'button', className: 'go', textContent: `寫入這 ${n} 筆`, onclick: confirm }));
+function writeBox(target, plan, current) {
+  const box = el('div', { className: 'write' }), blank = plan.filter((x) => x.status === 'write'), other = plan.filter((x) => x.status === 'conflict');
+  if (!data.writes) return box;
+  if (!blank.length && !other.length) { box.append(el('p', { className: 'note', textContent: '沒有要寫入的分數。' })); return box; }
+  let overwrite = false;
+  const cells = () => plan.filter((x) => x.status === 'write' || (overwrite && x.status === 'conflict'));
+  const lower = () => cells().filter((x) => x.status === 'conflict' && x.score < Number(x.current)).length;
+  const ask = () => {
+    const n = cells().length, parts = [];
+    if (other.length) {
+      const i = el('input', { type: 'checkbox', id: 'over', checked: overwrite, onchange: () => { overwrite = i.checked; ask(); $('over').focus(); } });
+      parts.push(el('div', { className: 'units' }, el('label', {}, i, `已有不同分數的 ${other.length} 筆，也用新分數更新`)));
+      if (lower()) parts.push(el('p', { className: 'bad', textContent: `其中 ${lower()} 位的分數會變低，請先看表格。` }));
+    }
+    if (n) parts.push(el('button', { type: 'button', className: 'go', textContent: `寫入這 ${n} 筆`, onclick: confirm }));
+    box.replaceChildren(...parts);
+  };
   const confirm = () => {
+    const n = cells().length, changed = overwrite ? other.length : 0;
     const yes = el('button', { type: 'button', className: 'go', textContent: `確定寫入 ${n} 筆`, onclick: send }), no = el('button', { type: 'button', textContent: '先不要', onclick: ask });
-    box.replaceChildren(el('p', { className: 'sum', textContent: `要把 ${n} 筆分數寫進「${data.tabs[target.classCode]}」${target.column} 欄「${target.header}」嗎？` }), el('p', { className: 'note', textContent: '只寫空白格，其他格子不會動。寫入後沒有「一鍵復原」。' }), el('div', { className: 'units' }, yes, no)); no.focus();
+    box.replaceChildren(el('p', { className: 'sum', textContent: `要把 ${n} 筆分數寫進「${data.tabs[target.classCode]}」${target.column} 欄「${target.header}」嗎？` }),
+      el('p', { className: changed ? 'bad' : 'note', textContent: changed ? `會取代 ${changed} 筆原本的分數${lower() ? `，其中 ${lower()} 位變低` : ''}。寫入後沒有「一鍵復原」。` : '只寫空白格，其他格子不會動。寫入後沒有「一鍵復原」。' }), el('div', { className: 'units' }, yes, no)); no.focus();
   };
   const send = async () => {
     if (!current()) return;
-    const lock = (on) => { for (const x of document.querySelectorAll('#board button, #board select, #out')) x.disabled = on; };
-    lock(true); say('寫入中，請不要關掉網頁…');
+    const seen = cells().map(({ seat, score, current }) => ({ seat, score, current })), held = [...document.querySelectorAll('#board button, #board select, #board input, #board textarea, #out')].filter((x) => !x.disabled);
+    for (const x of held) x.disabled = true;
+    say('寫入中，請不要關掉網頁…');
     let text, bad = false;
-    try { const out = await call({ action: 'write', ...target, seen }); text = `已寫入 ${out.written} 筆。${out.logged ? '' : '但寫入紀錄沒有存到，請告訴 Claude。'}`; }
+    try { const out = await call({ action: 'write', ...target, overwrite, seen }); text = `${target.classCode}「${target.header}」已寫入 ${out.written} 筆。${out.logged ? '' : '但寫入紀錄沒有存到，請告訴 Claude。'}`; }
     catch (e) { text = e.message; bad = true; }
-    lock(false);
+    for (const x of held) x.disabled = false;
     if (!token) return say(text, true);
     if (!bad) { await load(data.period); if ($('say').className) text += ' 清單沒有更新成功，請按「重新整理」。'; } else box.replaceChildren(el('p', { className: 'bad', textContent: text }));
-    say(text, bad);
+    say(text, bad); scrollTo({ top: 0 });
   };
   ask(); return box;
 }
