@@ -1,6 +1,12 @@
 // Trial page: photo -> the student checks what the AI read -> doubtful characters -> marks. Nothing is kept.
 const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/vocab-scan';
-const QUIZ = 'B5-U4-T2', TITLE = '九年級 B5 U4 Test-2 單字聽寫', ITEMS = 20;
+// squares: the page has a black square in each corner. printed: questions whose part of speech and Chinese are on the paper.
+const QUIZZES = {
+  'B5-U4-T2': { title: '九年級 B5 U4 Test-2 單字聽寫', printed: [] },
+  'B4-U1-V1': { title: '八下 B4 U1 Test-1 單字聽寫', printed: [19, 20], squares: true },
+};
+const asked = (location.hash.match(/q=([^&]+)/) || [])[1], QUIZ = Object.hasOwn(QUIZZES, asked) ? asked : 'B5-U4-T2', ITEMS = 20;
+const TITLE = QUIZZES[QUIZ].title, PRINTED = new Set(QUIZZES[QUIZ].printed);
 const MAX_SIDE = 3600; // keeps an iPad photo sharp without running out of memory
 const CELLS = [['english', '英文'], ['pos', '詞性'], ['chinese', '中文']];
 const $ = (id) => document.getElementById(id);
@@ -27,12 +33,21 @@ async function call(body) {
 const trouble = (e) => { say(ERRORS[e.message] || '沒有連上 AI，請檢查網路再試一次。', true); if (e.message === 'code') show('gate'); };
 
 $('title').textContent = document.title = TITLE;
+if (QUIZZES[QUIZ].squares) $('shootSay').innerHTML = '把整頁拍進去，<b>四個角的 ■</b> 都要拍到。';
 code = decodeURIComponent((location.hash.match(/k=([^&]+)/) || [])[1] || '');
 show(code ? 'shoot' : 'gate');
 $('gateForm').onsubmit = (e) => { e.preventDefault(); code = $('code').value.trim(); if (code) { say(''); show('shoot'); } };
 
 const paint = () => new Promise((r) => setTimeout(r, 60)); // lets the message appear before the heavy work
 let working = false;
+// With squares the page is flattened first and the lines are followed on the flat page, so a page that curls up is still cut well.
+// A covered square or a sheet without squares: the lines alone.
+function findTable(photo) {
+  const corners = QUIZZES[QUIZ].squares && Corners.find(photo);
+  if (corners) { const flat = Corners.flatten(photo, corners); return { page: flat.canvas, grid: Grid.find(flat.canvas, ITEMS) ?? Corners.layout(flat) }; }
+  const grid = Grid.find(photo, ITEMS);
+  return grid && { page: photo, grid };
+}
 async function load(file) {
   if (!file || working) return;
   working = true; for (const id of ['camera', 'album']) $(id).disabled = true;
@@ -44,9 +59,9 @@ async function load(file) {
       photo = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
       photo.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, photo.width, photo.height);
     } catch { return say('這張照片打不開，請重拍一張。', true); }
-    const grid = Grid.find(photo, ITEMS);
-    if (!grid) return say('找不到表格的格線。請把整張表格和最上面的標題列都拍進去，紙放平，再拍一次。', true);
-    cuts = Grid.cut(photo, grid, ITEMS);
+    const found = findTable(photo);
+    if (!found) return say(QUIZZES[QUIZ].squares ? '找不到四個角的 ■。請把四個 ■ 都拍進去，再拍一次。' : '找不到表格的格線。請把整張表格和最上面的標題列都拍進去，紙放平，再拍一次。', true);
+    cuts = Grid.cut(found.page, found.grid, ITEMS);
     if (cuts[0].row.width < 900) return say('紙在照片裡太小了，靠近一點再拍一次。', true);
     say('AI 認字中，大約 10 到 20 秒…');
     const images = cuts.map((c) => c.row.toDataURL('image/jpeg', 0.88));
@@ -60,7 +75,7 @@ $('again').onclick = () => { say(''); show('shoot'); };
 
 function drawCheck() {
   $('rows').replaceChildren(...cuts.map((cut, i) => {
-    const cells = el('div', { className: 'cells' }, ...CELLS.map(([key, name]) => {
+    const cells = el('div', { className: 'cells' }, ...CELLS.filter(([key]) => key === 'english' || !PRINTED.has(i + 1)).map(([key, name]) => {
       const { text, unsure } = readings[i][key], box = el('input', { type: 'text', value: text, spellcheck: false, autocomplete: 'off', placeholder: name });
       box.setAttribute('autocorrect', 'off'); box.setAttribute('autocapitalize', 'off'); box.setAttribute('aria-label', `第 ${i + 1} 題${name}${unsure ? '，AI 不確定' : ''}`);
       box.dataset.key = key; if (unsure) box.className = 'unsure';
@@ -73,11 +88,11 @@ function drawCheck() {
 }
 
 $('done').onclick = async () => {
-  const rows = [...$('rows').children].map((li) => Object.fromEntries([...li.querySelectorAll('input')].map((b) => [b.dataset.key, b.value.trim()])));
+  const rows = [...$('rows').children].map((li) => ({ english: '', pos: '', chinese: '', ...Object.fromEntries([...li.querySelectorAll('input')].map((b) => [b.dataset.key, b.value.trim()])) }));
   $('done').disabled = $('again').disabled = true; for (const b of $('rows').querySelectorAll('input')) b.disabled = true;
   say('AI 批改中，也在檢查中文有沒有錯字，大約 15 到 30 秒…');
   try {
-    graded = await call({ action: 'grade', rows, ai: readings.map((r) => Object.fromEntries(CELLS.map(([k]) => [k, r[k].text]))), odd: readings.map((r) => r.odd), zh: cuts.map((c) => c.zh.toDataURL('image/jpeg', 0.88)) });
+    graded = await call({ action: 'grade', rows, ai: readings.map((r, i) => Object.fromEntries(CELLS.map(([k]) => [k, k === 'english' || !PRINTED.has(i + 1) ? r[k].text : '']))), odd: readings.map((r) => r.odd), zh: cuts.map((c) => c.zh.toDataURL('image/jpeg', 0.88)) });
     say(''); drawChars();
   } catch (e) { trouble(e); for (const b of $('rows').querySelectorAll('input')) b.disabled = false; }
   $('done').disabled = $('again').disabled = false;
@@ -131,10 +146,10 @@ function drawResult() {
       else if (w.flags.some((f) => f.strong)) notes.push(`AI 覺得${chars}寫錯，學生說沒錯，先算對`);
     }
     for (const n of notes) look.push(`第 ${it.n} 題　${n}`);
-    const sum = got.english + got.pos + got.chinese; total += sum;
-    const cell = (key) => el('td', { className: got[key] === it.max[key] ? '' : got[key] ? 'half' : 'no', textContent: it.wrote[key] || (key === 'chinese' && it.given ? '（題目有印）' : '（空白）') });
+    const sum = got.english + got.pos + got.chinese, full = it.max.english + it.max.pos + it.max.chinese; total += sum;
+    const cell = (key) => el('td', { className: got[key] === it.max[key] ? '' : got[key] ? 'half' : 'no', textContent: it.wrote[key] || (key !== 'english' && (!it.max[key] || (key === 'chinese' && it.given)) ? '（題目有印）' : '（空白）') });
     const pos = cell('pos'); if (it.why) pos.append(el('div', { className: 'small', textContent: it.why }));
-    return el('tr', {}, el('td', { textContent: it.n }), cell('english'), pos, cell('chinese'), el('td', { className: 'answer', textContent: sum === 5 ? '' : `${it.answer.english} ${it.answer.pos} ${it.answer.chinese}` }), el('td', { className: 'pts', textContent: `${show2(sum)} / ${it.max.english + it.max.pos + it.max.chinese}` }));
+    return el('tr', {}, el('td', { textContent: it.n }), cell('english'), pos, cell('chinese'), el('td', { className: 'answer', textContent: sum === full ? '' : `${it.answer.english} ${it.answer.pos} ${it.answer.chinese}` }), el('td', { className: 'pts', textContent: `${show2(sum)} / ${full}` }));
   }));
   $('total').textContent = show2(total);
   $('teacher').hidden = !look.length; $('teacherList').replaceChildren(...look.map((t) => el('li', { textContent: t })));
