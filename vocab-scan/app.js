@@ -6,9 +6,20 @@ const API = 'https://keeivmcunyygkgnnpyus.supabase.co/functions/v1/vocab-scan';
 const QUIZZES = {
   'B5-U4-T2': { title: '九年級 B5 U4 Test-2 單字聽寫', printed: [] },
   'B4-U1-V1': { title: '八下 B4 U1 Test-1 單字聽寫', printed: [19, 20], squares: true },
+  'B4-U1-V2': { title: '八下 B4 U1 Test-2 單字聽寫', printed: [], squares: true },
+  'B4-U2-V1': { title: '八下 B4 U2 Test-1 單字聽寫', printed: [19, 20], nouns: [18], squares: true },
+  'B4-U2-V2': { title: '八下 B4 U2 Test-2 單字聽寫', printed: [], nouns: [20], squares: true },
+  'B4-U3-V1': { title: '八下 B4 U3 Test-1 單字聽寫', printed: [], nouns: [20], squares: true },
+  'B4-U3-V2': { title: '八下 B4 U3 Test-2 單字聽寫', printed: [], squares: true },
+  'B4-U4-V1': { title: '八下 B4 U4 Test-1 單字聽寫', printed: [17, 18, 19, 20], squares: true },
+  'B4-U4-V2': { title: '八下 B4 U4 Test-2 單字聽寫', printed: [], squares: true },
+  'B4-U5-V1': { title: '八下 B4 U5 Test-1 單字聽寫', printed: [18, 19], nouns: [20], squares: true },
+  'B4-U5-V2': { title: '八下 B4 U5 Test-2 單字聽寫', printed: [20], nouns: [19], squares: true },
+  'B4-U6-V1': { title: '八下 B4 U6 Test-1 單字聽寫', printed: [17, 18, 19, 20], squares: true },
+  'B4-U6-V2': { title: '八下 B4 U6 Test-2 單字聽寫', printed: [16, 17, 18, 19, 20], squares: true },
 };
 const asked = (location.hash.match(/q=([^&]+)/) || [])[1], QUIZ = Object.hasOwn(QUIZZES, asked) ? asked : 'B5-U4-T2', ITEMS = 20;
-const TITLE = QUIZZES[QUIZ].title, PRINTED = new Set(QUIZZES[QUIZ].printed);
+const TITLE = QUIZZES[QUIZ].title, NO_POS = new Set(QUIZZES[QUIZ].printed), PRINTED = new Set([...NO_POS, ...(QUIZZES[QUIZ].nouns ?? [])]); // nouns: the Chinese is printed, the part of speech is asked
 const MAX_SIDE = 3600; // keeps an iPad photo sharp without running out of memory
 const CELLS = [['english', '英文'], ['pos', '詞性'], ['chinese', '中文']];
 const $ = (id) => document.getElementById(id);
@@ -89,7 +100,7 @@ function markUnread(cells) { [...$('rows').children].forEach((li, i) => { li.que
 
 function drawCheck() {
   $('rows').replaceChildren(...cuts.map((cut, i) => {
-    const cells = el('div', { className: 'cells' }, ...CELLS.filter(([key]) => key === 'english' || (key === 'pos' && !PRINTED.has(i + 1))).map(([key, name]) => {
+    const cells = el('div', { className: 'cells' }, ...CELLS.filter(([key]) => key === 'english' || (key === 'pos' && !NO_POS.has(i + 1))).map(([key, name]) => {
       const { text, unsure } = readings[i][key], box = el('input', { type: 'text', value: text, spellcheck: false, autocomplete: 'off', placeholder: name });
       box.setAttribute('autocorrect', 'off'); box.setAttribute('autocapitalize', 'off'); box.setAttribute('aria-label', `第 ${i + 1} 題${name}${unsure ? '，AI 不確定' : ''}`);
       box.dataset.key = key; if (unsure) box.className = 'unsure';
@@ -107,7 +118,7 @@ $('done').onclick = async () => {
   say('AI 批改中，大約 20 到 40 秒…');
   try {
     const reads = await chinese.catch(() => (chinese = readChinese())); // one more try when the first did not get through
-    graded = await call({ action: 'grade', reads, rows, ai: readings.map((r, i) => Object.fromEntries(CELLS.map(([k]) => [k, k === 'english' || !PRINTED.has(i + 1) ? r[k].text : '']))), zh: cuts.map((c) => c.zh.toDataURL('image/jpeg', 0.88)) });
+    graded = await call({ action: 'grade', reads, rows, ai: readings.map((r, i) => Object.fromEntries(CELLS.map(([k]) => [k, k === 'english' || !(k === 'pos' ? NO_POS : PRINTED).has(i + 1) ? r[k].text : '']))), zh: cuts.map((c) => c.zh.toDataURL('image/jpeg', 0.88)) });
     say(''); drawScore();
   } catch (e) { trouble(e); for (const b of $('rows').querySelectorAll('input')) b.disabled = false; }
   $('done').disabled = $('again').disabled = false;
@@ -176,6 +187,7 @@ function drawResult() {
       else if (w.flags.some((f) => f.strong)) notes.push(`AI 兩次都覺得${chars}寫錯，學生說沒錯，先算對`);
       else if (w.flags.some((f) => f.unread)) notes.push('中文 AI 看不清楚，學生說寫對了，先算對');
     }
+    if (got.chinese < 0.02) got.chinese = 0; // three meanings: the shares do not add up exactly
     for (const n of notes) look.push(`第 ${it.n} 題　${n}`);
     const sum = got.english + got.pos + got.chinese, full = it.max.english + it.max.pos + it.max.chinese; total += sum;
     const cell = (key) => el('td', { className: got[key] === it.max[key] ? '' : got[key] ? 'half' : 'no', textContent: (key === 'chinese' ? zh : it.wrote[key]) || (key !== 'english' && (!it.max[key] || (key === 'chinese' && it.given)) ? '（題目有印）' : '（空白）') });
