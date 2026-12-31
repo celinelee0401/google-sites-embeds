@@ -6,7 +6,7 @@ const who = () => (Student.me ? { token: Student.me.token, quiz: QUIZ } : { code
 let code = '', photo = null, corners = null, reading = null;
 let fixing = null; // { id, todo, before } while the student sends the blue-pen corrections
 
-function show(name) { for (const s of ['gate', 'login', 'choose', 'closed', 'shoot', 'check', 'result', 'scored', 'demo', 'marks']) $(s).hidden = s !== name; }
+function show(name) { for (const s of ['gate', 'login', 'choose', 'closed', 'shoot', 'check', 'result', 'scored', 'marks']) $(s).hidden = s !== name; }
 function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
 
 function enter(value) {

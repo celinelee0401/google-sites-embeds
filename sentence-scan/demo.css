@@ -1,5 +1,7 @@
 @font-face { font-family:"Patrick Hand"; src:url(patrick-hand.woff2) format("woff2"); font-display:swap; }
 .demo-in { max-width:900px; margin:0 auto; }
+#marks .demo-in { max-width:640px; margin:0; }
+#marks .demo-say { font-size:clamp(18px,2.6vw,24px); }
 .demo-dots { display:flex; gap:10px; }
 .demo-dots button { width:44px; min-height:44px; padding:0; justify-content:center; border-radius:50%; border:2px solid var(--line); background:#fff; color:var(--soft); }
 .demo-dots .past { background:#dcebf5; border-color:#dcebf5; }

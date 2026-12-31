@@ -60,7 +60,7 @@ const Demo = (() => {
     speed = fast; box.hidden = false;
     const { play, go } = build(box);
     go.textContent = label; go.onclick = () => { run++; box.replaceChildren(); box.hidden = true; done?.(); };
-    if (!done) go.remove();
+    if (!done) go.remove(); // no button: the demo stays on the page
     play(0);
   }
   return { open };

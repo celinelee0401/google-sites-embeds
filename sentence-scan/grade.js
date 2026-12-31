@@ -98,26 +98,19 @@ const Grade = (() => {
     done = Boolean(last.fixed) || !todo.length;
     draw();
     by('reading').hidden = Boolean(Student.me);
-    demo(false);
+    // The demo sits above the sentences and plays each time the page opens, until the corrections are handed in.
+    if (!done) Demo.open(by('demo'));
   }
   function draw() {
     const fixes = new Map((sheet.fix ?? []).map((x) => [x.n, x])), left = todo.filter((n) => !fixes.get(n)?.ok);
     by('score').textContent = sheet.score;
     by('cards').replaceChildren(...sheet.items.map((x, i) => card(x, i + 1, fixes.get(i + 1), sheet.cuts[i])));
-    by('fixed').hidden = by('howto').hidden = done; by('another').hidden = !done || Boolean(Student.me);
+    by('fixed').hidden = by('demoBox').hidden = done; by('another').hidden = !done || Boolean(Student.me);
     if (!todo.length) steps('全對，太棒了！這次不用訂正。');
     else if (!done) steps(`要改的是第 ${todo.join('、')} 題。`, '號碼對號碼：看 ① 的紅線，再看 ① 的提示。接著看 ②。', '每個號碼都想好了，用藍筆在紙的右邊把整句重寫一次。', '全部改完，按最下面的「我改好了，拍右邊」。');
     else if (!fixes.size) steps('對照正確句子和你的藍筆句子。', '還有錯的地方，用紅筆改在同一格。');
     else if (!left.length) steps(`${todo.length} 句全部改對了，太棒了！訂正完成。`);
     else steps(`改對了 ${todo.length - left.length} 句，還有 ${left.length} 句要再看：第 ${left.join('、')} 題。`, '看正確句子，用紅筆寫在同一格。');
-  }
-  // The demo plays by itself the first time a student corrects on this device.
-  function demo(again) {
-    if (done) return;
-    const key = `sentence-demo-${Student.me ? `${Student.me.cls}-${Student.me.seat}` : 'trial'}`;
-    let seen = ''; try { seen = localStorage.getItem(key); localStorage.setItem(key, '1'); } catch {}
-    if (seen && !again) return;
-    setTimeout(() => { show('demo'); scrollTo(0, 0); Demo.open(by('demo'), { done: () => { show('marks'); scrollTo(0, 0); } }); });
   }
   // Sends what the student wrote in blue. The right answers come back with the result.
   async function sendFix(auth, lines) {
@@ -126,7 +119,6 @@ const Grade = (() => {
     sheet = now ? { ...now, cuts: [] } : { ...sheet, fix: items };
     done = true; draw(); show('marks'); scrollTo({ top: 0 });
   }
-  by('howto').onclick = () => demo(true);
   by('fixed').onclick = () => startFix({ id, todo, before: sheet.items.map((x) => x.text) });
   return { run, restore, exam, parts, sendFix };
 })();
