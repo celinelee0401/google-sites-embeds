@@ -98,14 +98,13 @@ const Grade = (() => {
     done = Boolean(last.fixed) || !todo.length;
     draw();
     by('reading').hidden = Boolean(Student.me);
-    // The demo sits above the sentences and plays each time the page opens, until the corrections are handed in.
-    if (!done) Demo.open(by('demo'));
   }
   function draw() {
     const fixes = new Map((sheet.fix ?? []).map((x) => [x.n, x])), left = todo.filter((n) => !fixes.get(n)?.ok);
     by('score').textContent = sheet.score;
     by('cards').replaceChildren(...sheet.items.map((x, i) => card(x, i + 1, fixes.get(i + 1), sheet.cuts[i])));
-    by('fixed').hidden = by('demoBox').hidden = done; by('another').hidden = !done || Boolean(Student.me);
+    by('fixed').hidden = by('demoBox').hidden = done; // the how-to video stays until the corrections are handed in
+    if (done) by('demo').pause(); by('another').hidden = !done || Boolean(Student.me);
     if (!todo.length) steps('全對，太棒了！這次不用訂正。');
     else if (!done) steps(`要改的是第 ${todo.join('、')} 題。`, '號碼對號碼：看 ① 的紅線，再看 ① 的提示。接著看 ②。', '每個號碼都想好了，用藍筆在紙的右邊把整句重寫一次。', '全部改完，按最下面的「我改好了，拍右邊」。');
     else if (!fixes.size) steps('對照正確句子和你的藍筆句子。', '還有錯的地方，用紅筆改在同一格。');
@@ -119,6 +118,6 @@ const Grade = (() => {
     sheet = now ? { ...now, cuts: [] } : { ...sheet, fix: items };
     done = true; draw(); show('marks'); scrollTo({ top: 0 });
   }
-  by('fixed').onclick = () => startFix({ id, todo, before: sheet.items.map((x) => x.text) });
+  by('fixed').onclick = () => { by('demo').pause(); startFix({ id, todo, before: sheet.items.map((x) => x.text) }); };
   return { run, restore, exam, parts, sendFix };
 })();
