@@ -26,9 +26,10 @@ input[type=text] { font:inherit; font-size:20px; width:100%; min-width:0; paddin
 #rows li { display:grid; grid-template-columns:2em 1fr; padding:12px 0; border-bottom:1px solid var(--line); }
 #rows b { font-size:20px; }
 #rows canvas { display:block; width:100%; border:1px solid var(--line); }
-.cells { grid-column:2; display:grid; grid-template-columns:2.3fr 1fr 2.6fr; gap:8px; margin-top:8px; }
+.cells { grid-column:2; display:grid; grid-template-columns:2.3fr 1fr; gap:8px; margin-top:8px; }
 .cells input.unsure { background:var(--look); border-color:#c99a1a; }
 .cells input.changed { background:#eef6fb; border-color:var(--go); }
+.zh { grid-column:2; margin:8px 0 0; padding:4px 10px; background:var(--look); border-radius:8px; font-size:16px; }
 #cards li { padding:18px 0; border-bottom:1px solid var(--line); }
 .pair { display:grid; grid-template-columns:3fr 2fr; gap:12px; align-items:stretch; }
 .pair figure { margin:0; }
@@ -43,9 +44,9 @@ input[type=text] { font:inherit; font-size:20px; width:100%; min-width:0; paddin
 .score { font-size:22px; margin:0; }
 .score b { font-size:64px; line-height:1; }
 .score small { color:var(--soft); font-size:16px; }
-#teacher { margin-top:20px; padding:12px 18px; background:var(--look); border-radius:8px; }
-#teacher h2 { margin:0; }
-#teacher ul { margin:0; padding-left:1.2em; }
+#teacher,#waiting { margin:20px 0; padding:12px 18px; background:var(--look); border-radius:8px; }
+#teacher h2,#waiting h2,#waiting p { margin:0; }
+#teacher ul,#waiting ul { margin:0; padding-left:1.2em; }
 .scroll { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; font-size:17px; }
 th,td { border-bottom:1px solid var(--line); padding:8px; text-align:left; overflow-wrap:anywhere; }
@@ -57,4 +58,4 @@ td.pts { white-space:nowrap; font-weight:700; }
 #status { font-size:18px; min-height:1.6em; }
 #status:not(:empty) { position:sticky; bottom:0; margin:0; padding:12px 0; background:#fff; }
 #status.bad { color:var(--stop); font-weight:600; }
-@media (max-width:560px) { .cells { grid-template-columns:2fr 1fr; } .cells input:last-child { grid-column:1 / 3; } .pair { grid-template-columns:1fr; } }
+@media (max-width:560px) { .cells { grid-template-columns:2fr 1fr; } .pair { grid-template-columns:1fr; } }
