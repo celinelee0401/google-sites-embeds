@@ -26,6 +26,12 @@ const Student = (() => {
     try { all = await Promise.all(choices.map(async (key) => ({ key, ...await rpc('student_sentences', { p_token: self.me.token, p_quiz: key }) }))); }
     catch (e) { if (e.detail?.code === '28000') out('登入時間到了，請再登入一次。'); else { show('closed'); say('沒有連上網路，請再按一次。', true); } return; }
     fixing = null; shootText(); say('');
+    // Once a test is handed in, the score page leads to the open corrections, also while the class is still in that test.
+    by('goFix').replaceChildren(...all.filter((x) => x.stage === 'fix' && x.last).map((x) => {
+      const b = document.createElement('button'), { last } = x, name = QUIZZES[x.key].title.split(' ')[2], ready = last.fixed || !last.todo.length;
+      b.type = 'button'; b.className = ready ? 'plain' : 'go'; b.textContent = ready ? `看 ${name} 的訂正` : `去訂正 ${name}`;
+      b.onclick = () => { by('other').hidden = false; enter(x); }; return b;
+    }));
     // A test in class always comes first, so nobody has to choose. Only two open corrections are listed.
     const inExam = all.filter((x) => x.stage === 'exam'), open = inExam.length ? inExam : all.filter((x) => x.stage === 'fix' && x.last);
     by('other').hidden = open.length < 2;
