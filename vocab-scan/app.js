@@ -23,7 +23,7 @@ function show(name) {
 }
 function say(text, bad) { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; }
 const ERRORS = {
-  code: '測試碼不對，請用老師給的連結重新打開。', not_ready: 'AI 還沒設定好，請告訴老師。', busy: 'AI 現在很忙，請等一分鐘再試。',
+  code: '測試碼不對，請用老師給的連結重新打開。', not_ready: 'AI 還沒設定好，請告訴老師。', busy: 'AI 現在很忙，請等一分鐘再試。', credit: 'AI 的使用額度用完了，再試也沒有用。請馬上告訴老師，考卷先留著。',
   input: '照片格式有問題，請重拍一張。', unavailable: 'AI 沒有回應，請再試一次。',
 };
 async function call(body) {
